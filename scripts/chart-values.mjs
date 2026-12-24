@@ -153,5 +153,8 @@ const body = [
 
 await fs.mkdir(path.dirname(outFile), { recursive: true });
 await fs.writeFile(outFile, body.replace(/\n{3,}/g, '\n\n'));
+const statsFile = path.join(site, 'src/data/values-stats.json');
+const total = Object.values(rows).flat().length;
+await fs.writeFile(statsFile, `${JSON.stringify({ chart: chart.name, version: chart.version, keys: total, described: total - missing.length, sections: sections.length }, null, 2)}\n`);
 console.log(`values (${mode}): microservice-base ${chart.version}, ${Object.values(rows).flat().length} claves`);
 if (missing.length) console.log(`sin descripción: ${missing.join(', ')}`);

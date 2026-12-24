@@ -65,11 +65,11 @@ export default {
   ],
   themeConfig: {
     metadata: [{ name: 'robots', content: 'noindex, nofollow' }],
-    colorMode: { defaultMode: 'light', disableSwitch: false, respectPrefersColorScheme: true },
+    colorMode: { defaultMode: 'dark', disableSwitch: false, respectPrefersColorScheme: false },
     docs: { sidebar: { hideable: true, autoCollapseCategories: false } },
     mermaid: { theme: { light: 'neutral', dark: 'dark' } },
     navbar: {
-      title: 'Plataforma DevSecOps',
+      title: 'DevSecOps Docs',
       logo: { alt: 'Plataforma DevSecOps', src: 'img/logo.svg' },
       items: [{ href: `https://github.com/${owner}`, label: 'GitHub', position: 'right' }],
     },

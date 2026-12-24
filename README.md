@@ -6,7 +6,7 @@ Sitio de documentación de la plataforma DevSecOps, hecho con [Docusaurus](https
 
 | Carpeta | Contenido | Fuente de verdad |
 |---|---|---|
-| `docs/index.mdx`, `docs/estado.mdx` | Inicio, novedades y tablero de estado | Este repo (`src/data/estado.json`, `src/data/novedades.json`) |
+| `docs/index.mdx`, `docs/estado.mdx` | Panel de inicio (herramientas, progreso, frentes, novedades, clústeres) y tablero de estado | Este repo (`src/data/estado.json` con `progreso` y `frentes`, `src/data/novedades.json`, `src/data/tool-versions.json`, `src/data/values-stats.json`) |
 | `docs/apps/` | Guía de values del chart `microservice-base` para desarrolladores | Este repo. `referencia.md` se genera en cada build desde `values.schema.json` (`scripts/chart-values.mjs`, descripciones en `src/data/values-docs.json`); no se versiona |
 | `docs/empezar/` | Visión general, puesta en marcha y diagramas | Este repo |
 | `docs/herramientas/` | Modelo de operación, versiones y manual de upgrade de las herramientas de AKS | Este repo. `src/data/tool-versions.json` lo regenera `npm run versions` (metadatos en `src/data/tools-meta.json`) |

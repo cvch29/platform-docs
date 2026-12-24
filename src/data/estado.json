@@ -7,7 +7,15 @@
       "gestor": "Helm",
       "autoSync": "Sí",
       "revision": "main",
-      "herramientas": ["argo-cd", "istio-base", "istio-cni", "istiod", "istio-ingress", "argo-rollouts", "kube-prometheus-stack"],
+      "herramientas": [
+        "argo-cd",
+        "istio-base",
+        "istio-cni",
+        "istiod",
+        "istio-ingress",
+        "argo-rollouts",
+        "kube-prometheus-stack"
+      ],
       "estado": "ok",
       "nota": "Fases 1 y 2 del hub hechas. Todo Synced/Healthy. Adopción con Helm pendiente de primer uso.",
       "doc": "/herramientas/migracion-hub"
@@ -18,7 +26,19 @@
       "gestor": "Helm",
       "autoSync": "Sí",
       "revision": "main",
-      "herramientas": ["argo-cd", "istio-base", "istio-cni", "istiod", "istio-ingress", "argo-rollouts", "kube-prometheus-stack", "kyverno", "kyverno-policies", "k6-operator", "litmus"],
+      "herramientas": [
+        "argo-cd",
+        "istio-base",
+        "istio-cni",
+        "istiod",
+        "istio-ingress",
+        "argo-rollouts",
+        "kube-prometheus-stack",
+        "kyverno",
+        "kyverno-policies",
+        "k6-operator",
+        "litmus"
+      ],
       "estado": "pendiente",
       "nota": "Catálogo listo. Falta conectar el clúster al hub (fases 3 a 5) e identidad id-tools-qa.",
       "doc": "/herramientas/pendientes"
@@ -29,7 +49,17 @@
       "gestor": "Helm",
       "autoSync": "No (control manual)",
       "revision": "main",
-      "herramientas": ["argo-cd", "istio-base", "istio-cni", "istiod", "istio-ingress", "argo-rollouts", "kube-prometheus-stack", "kyverno", "kyverno-policies"],
+      "herramientas": [
+        "argo-cd",
+        "istio-base",
+        "istio-cni",
+        "istiod",
+        "istio-ingress",
+        "argo-rollouts",
+        "kube-prometheus-stack",
+        "kyverno",
+        "kyverno-policies"
+      ],
       "estado": "pendiente",
       "nota": "Catálogo listo con autoSync: false. Falta conectar al hub e identidad id-tools-prod.",
       "doc": "/herramientas/pendientes"
@@ -40,18 +70,105 @@
       "gestor": "Helm",
       "autoSync": "Sí",
       "revision": "main",
-      "herramientas": ["argo-cd", "istio-base", "istio-cni", "istiod", "istio-ingress", "kube-prometheus-stack", "kyverno", "kyverno-policies", "sonarqube", "nexus"],
+      "herramientas": [
+        "argo-cd",
+        "istio-base",
+        "istio-cni",
+        "istiod",
+        "istio-ingress",
+        "kube-prometheus-stack",
+        "kyverno",
+        "kyverno-policies",
+        "sonarqube",
+        "nexus"
+      ],
       "estado": "pendiente",
       "nota": "Será el hub de Argo CD. Falta crear el stack de identidades del ambiente tools.",
       "doc": "/herramientas/pendientes"
     }
   ],
   "frentes": [
-    { "titulo": "Hub de Argo CD", "estado": "en-curso", "avance": "Fases 1 y 2 hechas en dev; 3 a 5 pendientes", "doc": "/herramientas/migracion-hub" },
-    { "titulo": "Herramientas con Helm (tool-*)", "estado": "en-curso", "avance": "Workflows listos; diff y adopt en dev sin ejecutar", "doc": "/herramientas/adopcion" },
-    { "titulo": "OIDC con custom properties", "estado": "en-curso", "avance": "tribu, squad y job_workflow_ref probados; faltan pruebas negativas, rama del environment y revertir", "doc": "/laboratorios/saveio-tribu-squad" },
-    { "titulo": "Drift de webhooks de Istio", "estado": "ok", "avance": "Resuelto con webhookDrift en istio-base e istiod", "doc": "/herramientas/webhook-drift" },
-    { "titulo": "Credencial de GitHub para Argo CD", "estado": "pendiente", "avance": "Sin repo-creds; lee repos públicos de forma anónima", "doc": "/herramientas/problemas" },
-    { "titulo": "Identidades id-tools en qa, prod y tools", "estado": "pendiente", "avance": "Solo existe id-tools-dev", "doc": "/seguridad/identidades" }
+    {
+      "titulo": "Hub de Argo CD",
+      "estado": "en-curso",
+      "avance": "Fases 1 y 2 hechas en dev; 3 a 5 pendientes",
+      "doc": "/herramientas/migracion-hub",
+      "area": [
+        "Argo CD",
+        "GitOps"
+      ],
+      "responsable": "DevSecOps"
+    },
+    {
+      "titulo": "Herramientas con Helm (tool-*)",
+      "estado": "en-curso",
+      "avance": "Workflows listos; diff y adopt en dev sin ejecutar",
+      "doc": "/herramientas/adopcion",
+      "area": [
+        "Helm",
+        "Workflows"
+      ],
+      "responsable": "DevSecOps"
+    },
+    {
+      "titulo": "OIDC con custom properties",
+      "estado": "en-curso",
+      "avance": "tribu, squad y job_workflow_ref probados; faltan pruebas negativas, rama del environment y revertir",
+      "doc": "/laboratorios/saveio-tribu-squad",
+      "area": [
+        "Seguridad",
+        "Azure"
+      ],
+      "responsable": "DevSecOps"
+    },
+    {
+      "titulo": "Drift de webhooks de Istio",
+      "estado": "ok",
+      "avance": "Resuelto con webhookDrift en istio-base e istiod",
+      "doc": "/herramientas/webhook-drift",
+      "area": [
+        "Istio",
+        "Argo CD"
+      ],
+      "responsable": "DevSecOps"
+    },
+    {
+      "titulo": "Credencial de GitHub para Argo CD",
+      "estado": "pendiente",
+      "avance": "Sin repo-creds; lee repos públicos de forma anónima",
+      "doc": "/herramientas/problemas",
+      "area": [
+        "Argo CD",
+        "GitHub App"
+      ],
+      "responsable": "DevSecOps"
+    },
+    {
+      "titulo": "Identidades id-tools en qa, prod y tools",
+      "estado": "pendiente",
+      "avance": "Solo existe id-tools-dev",
+      "doc": "/seguridad/identidades",
+      "area": [
+        "Azure",
+        "Terraform"
+      ],
+      "responsable": "DevSecOps"
+    }
+  ],
+  "progreso": [
+    {
+      "titulo": "Hub de Argo CD",
+      "detalle": "Fases completadas",
+      "hechos": 2,
+      "total": 5,
+      "doc": "/herramientas/migracion-hub"
+    },
+    {
+      "titulo": "Laboratorio tribu + squad",
+      "detalle": "Pasos de la guía",
+      "hechos": 5,
+      "total": 9,
+      "doc": "/laboratorios/saveio-tribu-squad"
+    }
   ]
 }

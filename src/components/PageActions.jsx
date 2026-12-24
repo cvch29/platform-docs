@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import Link from '@docusaurus/Link';
 import { useDoc } from '@docusaurus/plugin-content-docs/client';
 import { Check, Link as LinkIcon, SquarePen } from 'lucide-react';
-import ThemeToggle from './ThemeToggle';
 
 export default function PageActions() {
   const { metadata } = useDoc();
@@ -28,7 +27,6 @@ export default function PageActions() {
           <span>Editar</span>
         </Link>
       )}
-      <ThemeToggle />
     </div>
   );
 }

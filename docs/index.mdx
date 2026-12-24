@@ -1,87 +1,14 @@
 ---
 slug: /
-title: Documentación de plataforma
+title: Inicio
 sidebar_label: Inicio
 sidebar_position: 1
 sidebar_class_name: icon-home
 hide_title: true
 hide_table_of_contents: true
+pagination_next: null
 ---
 
-import { Cards, Card } from '@site/src/components/Cards';
-import { ClusterStrip, Fecha } from '@site/src/components/Estado';
-import { Hero, Stats, Novedades } from '@site/src/components/Home';
+import Dashboard from '@site/src/components/Dashboard';
 
-<Hero />
-
-<Stats />
-
-## Buen punto de partida
-
-<Cards>
-  <Card title="Values de aplicaciones" icon="Boxes" to="/apps" badge="Nuevo">
-    Todo lo que acepta el chart de microservicios y cómo escribirlo por ambiente.
-  </Card>
-  <Card title="Referencia de values" icon="ListChecks" to="/apps/referencia">
-    Cada clave con tipo, valor por defecto, reglas y quién la define.
-  </Card>
-  <Card title="Versiones de herramientas" icon="CircleArrowUp" to="/herramientas/versiones" badge="Nuevo">
-    Versión actual de cada herramienta frente a la última publicada.
-  </Card>
-  <Card title="Manual de upgrade" icon="Wrench" to="/herramientas/manual-upgrade">
-    Paso a paso para actualizar una herramienta clúster por clúster.
-  </Card>
-  <Card title="OIDC hacia Azure" icon="KeyRound" to="/seguridad/oidc-login">
-    Login sin secretos, identidades y federated credentials.
-  </Card>
-  <Card title="Visión general" icon="Compass" to="/empezar/vision-general">
-    Repositorios, principios y el flujo de cada familia de componentes.
-  </Card>
-</Cards>
-
-## Novedades
-
-<Novedades />
-
-## Estado de los clústeres
-
-Resumen al <Fecha />. El detalle, con los frentes de trabajo abiertos, está en [Estado de la plataforma](./estado.mdx).
-
-<ClusterStrip />
-
-## Repositorios
-
-<Cards>
-  <Card title="platform-workflows" icon="GitBranch" to="/repos/platform-workflows">
-    Orquestadores reutilizables y workflows por dominio.
-  </Card>
-  <Card title="platform-actions" icon="GitBranch" to="/repos/platform-actions">
-    Composite actions por dominio.
-  </Card>
-  <Card title="platform-charts" icon="GitBranch" to="/repos/platform-charts">
-    Chart microservice-base y charts de herramientas.
-  </Card>
-  <Card title="platform-gitops-aks" icon="GitBranch" to="/repos/platform-gitops-aks">
-    Estado de despliegue de las aplicaciones en AKS.
-  </Card>
-  <Card title="platform-infrastructure" icon="GitBranch" to="/repos/platform-infrastructure">
-    Infraestructura por ambiente con Terragrunt.
-  </Card>
-  <Card title="Todos los repositorios" icon="FolderGit2" to="/repos">
-    README y documentos de cada repo, sincronizados en cada publicación.
-  </Card>
-</Cards>
-
-## ¿Necesitas ayuda?
-
-<Cards>
-  <Card title="Errores de values" icon="TriangleAlert" to="/apps/errores">
-    Mensajes del chart, del schema y de Kyverno, y cómo resolverlos.
-  </Card>
-  <Card title="Problemas de herramientas" icon="LifeBuoy" to="/herramientas/problemas">
-    Síntomas vistos en dev, su causa y cómo se resolvieron.
-  </Card>
-  <Card title="Errores de OIDC" icon="ShieldCheck" to="/seguridad/verificacion#errores-frecuentes">
-    AADSTS700213 y otros errores del login a Azure.
-  </Card>
-</Cards>
+<Dashboard />
