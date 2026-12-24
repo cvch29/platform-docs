@@ -43,7 +43,8 @@ En `platform-infrastructure`, **Actions → github-identity → Run workflow**:
 | `dominio` | `mobile-android` |
 | `ambientes` | `dev` |
 | `accion` | `alta` |
-| `subject` | `dry-run` |
+
+Con `accion: alta` el workflow abre el PR y muestra, en modo `dry-run`, qué repos cambiarían de subject. No cambia nada en los repos.
 
 ```mermaid
 flowchart LR
@@ -54,13 +55,13 @@ flowchart LR
   D --> E[Merge]
   E --> F[infra-env aplica con aprobación]
   F --> G[AZURE_GH_IDENTITIES actualizada]
-  G --> H[github-identity con subject: aplicar]
+  G --> H[github-identity con accion: subject y subject: aplicar]
 ```
 
 1. El workflow valida la combinación contra `catalog/tribus.json` (el squad debe ser de la tribu) y `catalog/dominios.json`, comprueba que el dominio sea un valor permitido de la custom property y lista los repos que hoy la tienen.
 2. Abre un PR con `environments/<env>/tribus/registro.json`. El PR planifica el stack `tribus`.
 3. Al hacer merge, `infra-<env>` crea la identidad (y el Key Vault de la tribu si es la primera) y publica el client ID en `AZURE_GH_IDENTITIES`.
-4. Con la identidad ya creada, vuelve a ejecutar `github-identity` con `subject: aplicar` (o hazlo repo por repo) para que el token de esos repos tenga el subject nuevo.
+4. Con la identidad ya creada y publicada, vuelve a ejecutar `github-identity` con `accion: subject` y `subject: aplicar` para que el token de esos repos tenga el subject nuevo. Esa ejecución no abre PR ni toca el registro; con `subject: dry-run` solo muestra qué repos cambiarían.
 
 :::danger Cambiar la plantilla del subject corta el login actual
 Desde ese momento, las federated credentials con el subject por defecto (`repo:<org>/<repo>:environment:<env>`) dejan de servirle al repo. Hazlo cuando la identidad nueva ya exista y el Key Vault de la tribu tenga los secretos.
