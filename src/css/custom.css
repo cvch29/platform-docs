@@ -744,3 +744,18 @@ body {
     background: var(--pd-panel);
   }
 }
+
+@media (min-width: 997px) {
+  .theme-doc-sidebar-container {
+    position: relative;
+    z-index: 30;
+    clip-path: none !important;
+  }
+
+  .pd-search [class*='dropdownMenu'] {
+    width: min(560px, calc(100vw - 2rem));
+    border: 1px solid var(--pd-border);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgb(24 24 27 / 0.12);
+  }
+}

@@ -50,6 +50,8 @@ export default {
         explicitSearchResultPath: true,
         searchBarShortcutKeymap: 'mod+k',
         searchResultLimits: 10,
+        searchBarPosition: 'left',
+        forceIgnoreNoIndex: true,
       },
     ],
   ],
