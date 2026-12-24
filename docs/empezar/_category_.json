@@ -1,0 +1,12 @@
+{
+  "label": "Empezar",
+  "position": 3,
+  "className": "icon-start",
+  "collapsed": true,
+  "link": {
+    "type": "generated-index",
+    "title": "Empezar",
+    "description": "Qué es la plataforma, cómo se pone en marcha y los diagramas de arquitectura.",
+    "slug": "/empezar"
+  }
+}

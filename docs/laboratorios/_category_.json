@@ -1,0 +1,12 @@
+{
+  "label": "Laboratorios",
+  "position": 6,
+  "className": "icon-lab",
+  "collapsed": true,
+  "link": {
+    "type": "generated-index",
+    "title": "Laboratorios",
+    "description": "Pruebas guiadas y su registro real: OIDC con custom properties en app-saveio-android.",
+    "slug": "/laboratorios"
+  }
+}

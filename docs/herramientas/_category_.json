@@ -1,0 +1,12 @@
+{
+  "label": "Herramientas",
+  "position": 4,
+  "className": "icon-tools",
+  "collapsed": true,
+  "link": {
+    "type": "generated-index",
+    "title": "Herramientas",
+    "description": "Cómo se instalan, actualizan, diagnostican y gobiernan las herramientas de los clústeres AKS.",
+    "slug": "/herramientas"
+  }
+}

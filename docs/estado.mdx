@@ -1,0 +1,19 @@
+---
+title: Estado de la plataforma
+sidebar_label: Estado
+sidebar_position: 2
+sidebar_class_name: icon-dashboard
+hide_table_of_contents: true
+---
+
+import { Clusters, Frentes, Fecha } from '@site/src/components/Estado';
+
+Cómo está cada clúster AKS y cada frente de trabajo al <Fecha />. Los datos están en `src/data/estado.json`: se actualizan ahí, en el mismo PR que cambia la documentación.
+
+## Clústeres
+
+<Clusters />
+
+## Frentes de trabajo
+
+<Frentes />

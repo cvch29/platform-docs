@@ -1,0 +1,12 @@
+{
+  "label": "Seguridad y accesos",
+  "position": 5,
+  "className": "icon-security",
+  "collapsed": true,
+  "link": {
+    "type": "generated-index",
+    "title": "Seguridad y accesos",
+    "description": "Login de GitHub Actions a Azure con OIDC, identidades, federated credentials y custom properties.",
+    "slug": "/seguridad"
+  }
+}

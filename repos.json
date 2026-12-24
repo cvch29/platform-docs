@@ -1,0 +1,25 @@
+{
+  "owner": "cvch29",
+  "ref": "main",
+  "position": 7,
+  "moved": {
+    "platform-charts/docs/herramientas-plataforma.md": "herramientas/modelo.md",
+    "platform-infrastructure/docs/oidc-github-actions.md": "seguridad/oidc-login.md",
+    "platform-infrastructure/docs/oidc-lab-custom-properties.md": "laboratorios/oidc-custom-properties.md"
+  },
+  "repos": [
+    { "name": "platform-workflows", "title": "platform-workflows", "docs": [{ "file": "port/README.md", "slug": "port", "label": "Port", "title": "Modelo de Port" }] },
+    { "name": "platform-actions", "title": "platform-actions", "docs": [{ "file": "testing-automation/e2e-mocks/README.md", "slug": "e2e-mocks", "label": "E2E con mocks", "title": "E2E con mocks" }] },
+    { "name": "platform-charts", "title": "platform-charts" },
+    { "name": "platform-gitops-aks", "title": "platform-gitops-aks" },
+    { "name": "platform-infrastructure", "title": "platform-infrastructure" },
+    { "name": "platform-terraform-modules", "title": "platform-terraform-modules", "dirs": [{ "dir": "modules", "file": "README.md", "title": "Módulo", "group": "modules" }] },
+    { "name": "platform-selfservice", "title": "platform-selfservice", "docs": [{ "file": "jira/README.md", "slug": "jira", "label": "Jira", "title": "Integración con Jira" }, { "file": "jira/E2E.md", "slug": "jira-e2e", "label": "Jira · E2E", "title": "Jira · prueba E2E" }, { "file": "github-apps/README.md", "slug": "github-apps", "label": "GitHub Apps", "title": "GitHub Apps como código" }] },
+    { "name": "platform-runner-images", "title": "platform-runner-images" },
+    { "name": "platform-testing-automation", "title": "platform-testing-automation" },
+    { "name": "platform-chaos-engineering", "title": "platform-chaos-engineering", "docs": [{ "file": "docs/mobile-chaos-platform.md", "slug": "mobile-chaos-platform", "label": "Mobile Chaos Platform", "title": "Mobile Chaos Platform" }] },
+    { "name": "mobile-chaos-sdk", "title": "mobile-chaos-sdk" },
+    { "name": "platform-ai-engineering", "title": "platform-ai-engineering", "docs": [{ "file": "docs/ARCHITECTURE.md", "slug": "arquitectura", "label": "Arquitectura", "title": "platform-ai-engineering · arquitectura" }] },
+    { "name": "renovate-config", "title": "renovate-config" }
+  ]
+}

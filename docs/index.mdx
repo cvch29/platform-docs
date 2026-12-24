@@ -1,0 +1,79 @@
+---
+slug: /
+title: Documentación de plataforma
+sidebar_label: Inicio
+sidebar_position: 1
+sidebar_class_name: icon-home
+hide_table_of_contents: true
+---
+
+import { Cards, Card } from '@site/src/components/Cards';
+import { ClusterStrip, Fecha } from '@site/src/components/Estado';
+
+Todo lo que el equipo DevSecOps necesita para operar la plataforma CI/CD: cómo funciona, cómo se gestionan las herramientas de los clústeres AKS, cómo entran los workflows a Azure y qué se probó en cada laboratorio.
+
+## Buen punto de partida
+
+<Cards>
+  <Card title="Visión general" icon="Compass" to="/empezar/vision-general">
+    Repositorios, principios y el flujo de cada familia de componentes.
+  </Card>
+  <Card title="Herramientas en AKS" icon="Wrench" to="/herramientas/modelo">
+    Decisiones, catálogo gitops/ y quién gestiona cada herramienta.
+  </Card>
+  <Card title="Workflows tool-*" icon="Workflow" to="/herramientas/workflows">
+    Instalar, actualizar, adoptar y diagnosticar por tecnología y clúster.
+  </Card>
+  <Card title="OIDC hacia Azure" icon="KeyRound" to="/seguridad/oidc-login">
+    Login sin secretos, identidades y federated credentials.
+  </Card>
+  <Card title="Custom properties" icon="Tags" to="/seguridad/custom-properties">
+    Subject por tribu y squad, opciones y criterios para decidir.
+  </Card>
+  <Card title="Laboratorios" icon="FlaskConical" to="/laboratorios/oidc-custom-properties">
+    Guía paso a paso y registro real en app-saveio-android.
+  </Card>
+</Cards>
+
+## Estado de los clústeres
+
+Resumen al <Fecha />. El detalle, con los frentes de trabajo abiertos, está en [Estado de la plataforma](./estado.mdx).
+
+<ClusterStrip />
+
+## Repositorios
+
+<Cards>
+  <Card title="platform-workflows" icon="GitBranch" to="/repos/platform-workflows">
+    Orquestadores reutilizables y workflows por dominio.
+  </Card>
+  <Card title="platform-actions" icon="GitBranch" to="/repos/platform-actions">
+    Composite actions por dominio.
+  </Card>
+  <Card title="platform-charts" icon="GitBranch" to="/repos/platform-charts">
+    Chart microservice-base y charts de herramientas.
+  </Card>
+  <Card title="platform-gitops-aks" icon="GitBranch" to="/repos/platform-gitops-aks">
+    Estado de despliegue de las aplicaciones en AKS.
+  </Card>
+  <Card title="platform-infrastructure" icon="GitBranch" to="/repos/platform-infrastructure">
+    Infraestructura por ambiente con Terragrunt.
+  </Card>
+  <Card title="Todos los repositorios" icon="FolderGit2" to="/repos">
+    README y documentos de cada repo, sincronizados en cada publicación.
+  </Card>
+</Cards>
+
+## ¿Necesitas ayuda?
+
+<Cards cols={3}>
+  <Card title="Problemas resueltos" icon="LifeBuoy" to="/herramientas/problemas">
+    Síntomas vistos en dev, su causa y cómo se resolvieron.
+  </Card>
+  <Card title="Errores de OIDC" icon="TriangleAlert" to="/seguridad/verificacion#errores-frecuentes">
+    AADSTS700213 y otros errores del login a Azure.
+  </Card>
+  <Card title="Pendientes" icon="ListChecks" to="/herramientas/pendientes">
+    Lo que queda por hacer y las opciones abiertas.
+  </Card>
+</Cards>
