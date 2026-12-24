@@ -1,0 +1,69 @@
+---
+title: "Errores y validaciones"
+sidebar_label: "Errores y validaciones"
+sidebar_position: 10
+description: "Mensajes de error del chart, del schema y de Kyverno, y problemas frecuentes en ejecución."
+---
+
+Los values se validan en tres momentos:
+
+| Momento | Quién valida | Dónde se ve |
+|---|---|---|
+| PR y build | `helm lint` / `helm template` contra `values.schema.json` y las plantillas, más Kyverno CLI | Job `build` del pipeline |
+| Sync de Argo CD | El mismo render del chart | Application en `Unknown` o `SyncFailed` con el mensaje |
+| Admisión en el clúster | Kyverno | Evento del Rollout o ReplicaSet; pods que no se crean |
+
+## Errores del chart
+
+| Mensaje | Causa | Solución |
+|---|---|---|
+| `service.name es obligatorio` | Falta `service.name` | Definirlo en `helm/values.yaml` |
+| `image.tag es obligatorio` | El GitOps del ambiente no tiene tag | Lo escribe el pipeline: revisar el job de GitOps |
+| `image.tag no puede ser latest` | Tag `latest` | Usar el tag versionado |
+| `image.name "x" solo se admite en ambientes efímeros` | `image.name` en un servicio normal | Quitar `image.name` |
+| `ingress.host es obligatorio con ingress.enabled: true` | Falta el host | Agregar `ingress.host` |
+| `ingress.host "x" debe ser <nombre>.<dominio>` | El host no termina en `platform.ingress.domain` o tiene más de un nivel | Usar `mi-servicio.dev.mi-dominio.internal` en dev |
+| `ingress.paths[].rewrite e ingress.cors solo están soportados con traffic.provider: istio` | Rewrite o CORS con NGINX | Cambiar a Istio o quitarlos |
+| `ingress.cors.allowOrigins es obligatorio` | `cors` sin orígenes | Agregar `allowOrigins` |
+| `allowOrigins "*" no se permite con allowCredentials: true` | Combinación insegura | Listar los orígenes |
+| `variable X repetida en config/secrets` | Mismo nombre en los dos bloques | Dejarla solo en uno |
+| `secrets requiere platform.keyVault.name, tenantId y clientId` | El ambiente no tiene Key Vault configurado | Pedirlo a DevSecOps |
+| `platform.keyVault.prefix "x" inválido` | Prefijo con caracteres no permitidos | Letras, números y guiones; niveles con `--` |
+| `platform.autoscaling.minReplicas > maxReplicas` | HPA mal configurado | Corregir en el GitOps |
+| `platform.analysis.dynatrace.url debe ser https` | URL de Dynatrace sin https | Corregir en el GitOps |
+
+## Errores del schema
+
+Helm los muestra como `values don't meet the specifications of the schema(s)`, seguido de la clave:
+
+| Ejemplo | Causa |
+|---|---|
+| `service.name: Does not match pattern` | Mayúsculas, guion bajo o largo fuera de 3 a 42 |
+| `image.tag: Does not match pattern` | Tag sin `v` o con formato no admitido |
+| `config: Additional property DB_PASSWORD is not allowed` / `property name … must not be valid` | Nombre sensible en `config` |
+| `Additional property X is not allowed` | Clave desconocida (por ejemplo, un error de tipeo como `resource` en lugar de `resources`) |
+| `rollout.steps.0: Must have at most 1 properties` | `setWeight` y `pause` en el mismo paso |
+| `traffic.provider: must be one of the following` | Valor distinto de `istio` o `nginx` |
+
+## Errores de Kyverno
+
+| Mensaje | Causa |
+|---|---|
+| `Las imágenes deben venir del ACR corporativo` | Imagen de otro registro |
+| `Imagen sin firma Cosign keyless del job build de platform-workflows` | Imagen construida fuera del pipeline |
+| `Etiquetas estándar requeridas` | Falta `platform.team` en el GitOps |
+| `maxReplicas no puede superar 10` | `platform.autoscaling.maxReplicas` mayor que 10 |
+| `El objetivo de CPU … debe estar entre 50 y 90 %` | `targetCPUUtilizationPercentage` fuera de rango |
+
+## Problemas frecuentes en ejecución
+
+| Síntoma | Causa probable | Qué revisar |
+|---|---|---|
+| `CrashLoopBackOff` con error de escritura (`Read-only file system`) | La app escribe fuera de `/tmp` | Configurar la app para usar `/tmp` |
+| `OOMKilled` | `limits.memory` bajo o heap de JVM muy grande | Subir el límite o ajustar `MaxRAMPercentage` |
+| Pod reiniciado durante el arranque | Arranque más lento que `startupTimeoutSeconds` | Subir `startupTimeoutSeconds` |
+| Pod `Running` pero `0/1 Ready` | Falla `health.readiness` | Probar la ruta y que no requiera autenticación |
+| `ContainerCreating` con error del CSI | Secreto inexistente en Key Vault o identidad sin permiso | Nombre final con prefijo y permisos de la identidad |
+| Rollout `Degraded` tras abortar | El análisis falló (5xx o latencia) | Pestaña Rollout en Argo CD y métricas de la versión nueva |
+| Timeouts al llamar a otro namespace o a una base de datos | La NetworkPolicy restringe la salida | Pedir a DevSecOps la excepción de salida |
+| `404` desde el gateway | Ruta no declarada en `ingress.paths` o host distinto | `paths` y `host` |

@@ -1,7 +1,7 @@
 ---
 title: "Primer uso con Helm en dev (adopción)"
 sidebar_label: "Adopción con Helm"
-sidebar_position: 7
+sidebar_position: 9
 ---
 
 Estado de partida: las herramientas de dev las instaló Argo CD (salvo `argo-cd`, que es release de Helm desde el bootstrap) y ya están en modo observación.

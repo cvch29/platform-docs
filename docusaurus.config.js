@@ -17,6 +17,7 @@ export default {
   onBrokenAnchors: 'warn',
   markdown: {
     format: 'detect',
+    mermaid: true,
     hooks: { onBrokenMarkdownLinks: 'throw', onBrokenMarkdownImages: 'throw' },
   },
   i18n: { defaultLocale: 'es', locales: ['es'] },
@@ -37,7 +38,14 @@ export default {
       },
     ],
   ],
+  plugins: [
+    () => ({
+      name: 'mermaid-sin-elk',
+      configureWebpack: () => ({ resolve: { alias: { '@mermaid-js/layout-elk': false } } }),
+    }),
+  ],
   themes: [
+    '@docusaurus/theme-mermaid',
     [
       '@easyops-cn/docusaurus-search-local',
       {
@@ -57,8 +65,9 @@ export default {
   ],
   themeConfig: {
     metadata: [{ name: 'robots', content: 'noindex, nofollow' }],
-    colorMode: { defaultMode: 'light', disableSwitch: true, respectPrefersColorScheme: false },
-    docs: { sidebar: { hideable: false, autoCollapseCategories: false } },
+    colorMode: { defaultMode: 'light', disableSwitch: false, respectPrefersColorScheme: true },
+    docs: { sidebar: { hideable: true, autoCollapseCategories: false } },
+    mermaid: { theme: { light: 'neutral', dark: 'dark' } },
     navbar: {
       title: 'Plataforma DevSecOps',
       logo: { alt: 'Plataforma DevSecOps', src: 'img/logo.svg' },
@@ -67,6 +76,7 @@ export default {
     tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
     prism: {
       theme: prismThemes.github,
+      darkTheme: prismThemes.vsDark,
       additionalLanguages: ['bash', 'json', 'yaml', 'hcl', 'diff', 'kotlin', 'swift', 'groovy', 'properties'],
     },
   },

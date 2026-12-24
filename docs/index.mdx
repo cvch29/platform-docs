@@ -4,36 +4,44 @@ title: Documentación de plataforma
 sidebar_label: Inicio
 sidebar_position: 1
 sidebar_class_name: icon-home
+hide_title: true
 hide_table_of_contents: true
 ---
 
 import { Cards, Card } from '@site/src/components/Cards';
 import { ClusterStrip, Fecha } from '@site/src/components/Estado';
+import { Hero, Stats, Novedades } from '@site/src/components/Home';
 
-Todo lo que el equipo DevSecOps necesita para operar la plataforma CI/CD: cómo funciona, cómo se gestionan las herramientas de los clústeres AKS, cómo entran los workflows a Azure y qué se probó en cada laboratorio.
+<Hero />
+
+<Stats />
 
 ## Buen punto de partida
 
 <Cards>
-  <Card title="Visión general" icon="Compass" to="/empezar/vision-general">
-    Repositorios, principios y el flujo de cada familia de componentes.
+  <Card title="Values de aplicaciones" icon="Boxes" to="/apps" badge="Nuevo">
+    Todo lo que acepta el chart de microservicios y cómo escribirlo por ambiente.
   </Card>
-  <Card title="Herramientas en AKS" icon="Wrench" to="/herramientas/modelo">
-    Decisiones, catálogo gitops/ y quién gestiona cada herramienta.
+  <Card title="Referencia de values" icon="ListChecks" to="/apps/referencia">
+    Cada clave con tipo, valor por defecto, reglas y quién la define.
   </Card>
-  <Card title="Workflows tool-*" icon="Workflow" to="/herramientas/workflows">
-    Instalar, actualizar, adoptar y diagnosticar por tecnología y clúster.
+  <Card title="Versiones de herramientas" icon="CircleArrowUp" to="/herramientas/versiones" badge="Nuevo">
+    Versión actual de cada herramienta frente a la última publicada.
+  </Card>
+  <Card title="Manual de upgrade" icon="Wrench" to="/herramientas/manual-upgrade">
+    Paso a paso para actualizar una herramienta clúster por clúster.
   </Card>
   <Card title="OIDC hacia Azure" icon="KeyRound" to="/seguridad/oidc-login">
     Login sin secretos, identidades y federated credentials.
   </Card>
-  <Card title="Custom properties" icon="Tags" to="/seguridad/custom-properties">
-    Subject por tribu y squad, opciones y criterios para decidir.
-  </Card>
-  <Card title="Laboratorios" icon="FlaskConical" to="/laboratorios/oidc-custom-properties">
-    Guía paso a paso y registro real en app-saveio-android.
+  <Card title="Visión general" icon="Compass" to="/empezar/vision-general">
+    Repositorios, principios y el flujo de cada familia de componentes.
   </Card>
 </Cards>
+
+## Novedades
+
+<Novedades />
 
 ## Estado de los clústeres
 
@@ -66,14 +74,14 @@ Resumen al <Fecha />. El detalle, con los frentes de trabajo abiertos, está en 
 
 ## ¿Necesitas ayuda?
 
-<Cards cols={3}>
-  <Card title="Problemas resueltos" icon="LifeBuoy" to="/herramientas/problemas">
+<Cards>
+  <Card title="Errores de values" icon="TriangleAlert" to="/apps/errores">
+    Mensajes del chart, del schema y de Kyverno, y cómo resolverlos.
+  </Card>
+  <Card title="Problemas de herramientas" icon="LifeBuoy" to="/herramientas/problemas">
     Síntomas vistos en dev, su causa y cómo se resolvieron.
   </Card>
-  <Card title="Errores de OIDC" icon="TriangleAlert" to="/seguridad/verificacion#errores-frecuentes">
+  <Card title="Errores de OIDC" icon="ShieldCheck" to="/seguridad/verificacion#errores-frecuentes">
     AADSTS700213 y otros errores del login a Azure.
-  </Card>
-  <Card title="Pendientes" icon="ListChecks" to="/herramientas/pendientes">
-    Lo que queda por hacer y las opciones abiertas.
   </Card>
 </Cards>

@@ -1,0 +1,121 @@
+{
+  "tools": {
+    "argo-cd": {
+      "group": "Argo CD",
+      "workflow": "tool-argo-cd",
+      "releaseNotes": "https://github.com/argoproj/argo-helm/releases",
+      "upgradeGuide": "https://argo-cd.readthedocs.io/en/stable/operator-manual/upgrading/overview/",
+      "notes": "El chart instala y actualiza los CRDs. Subir de a una versión minor de Argo CD y leer la guía de cada salto."
+    },
+    "argo-rollouts": {
+      "group": "Argo Rollouts",
+      "workflow": "tool-argo-rollouts",
+      "releaseNotes": "https://github.com/argoproj/argo-rollouts/releases",
+      "upgradeGuide": "https://argo-rollouts.readthedocs.io/en/stable/installation/",
+      "notes": "Afecta a todos los Rollouts de las aplicaciones. Actualizar sin despliegues de apps en curso."
+    },
+    "istio-base": {
+      "group": "Istio",
+      "workflow": "tool-istio",
+      "component": "istio-base",
+      "releaseNotes": "https://istio.io/latest/news/releases/",
+      "upgradeGuide": "https://istio.io/latest/docs/setup/upgrade/helm/",
+      "notes": "Los cuatro componentes van en la misma versión. Orden: istio-base, istio-cni, istiod, istio-ingress. De a una versión minor."
+    },
+    "istio-cni": {
+      "group": "Istio",
+      "workflow": "tool-istio",
+      "component": "istio-cni",
+      "releaseNotes": "https://istio.io/latest/news/releases/",
+      "upgradeGuide": "https://istio.io/latest/docs/setup/upgrade/helm/",
+      "notes": "Misma versión que istio-base."
+    },
+    "istiod": {
+      "group": "Istio",
+      "workflow": "tool-istio",
+      "component": "istiod",
+      "releaseNotes": "https://istio.io/latest/news/releases/",
+      "upgradeGuide": "https://istio.io/latest/docs/setup/upgrade/helm/",
+      "notes": "Tras actualizar, reiniciar los workloads con sidecar para que tomen el proxy nuevo."
+    },
+    "istio-ingress": {
+      "group": "Istio",
+      "workflow": "tool-istio",
+      "component": "istio-ingress",
+      "releaseNotes": "https://istio.io/latest/news/releases/",
+      "upgradeGuide": "https://istio.io/latest/docs/setup/upgrade/helm/",
+      "notes": "Último componente de Istio en actualizarse."
+    },
+    "kube-prometheus-stack": {
+      "group": "Monitoreo",
+      "workflow": "tool-monitoring",
+      "releaseNotes": "https://github.com/prometheus-community/helm-charts/releases",
+      "upgradeGuide": "https://github.com/prometheus-community/helm-charts/blob/main/charts/kube-prometheus-stack/README.md",
+      "notes": "Helm no actualiza los CRDs. En cada major, aplicar antes los CRDs del prometheus-operator nuevo (sección Upgrading Chart del README)."
+    },
+    "kyverno": {
+      "group": "Kyverno",
+      "workflow": "tool-kyverno",
+      "component": "kyverno",
+      "releaseNotes": "https://github.com/kyverno/kyverno/releases",
+      "upgradeGuide": "https://kyverno.io/docs/installation/upgrading/",
+      "notes": "Si Kyverno queda caído, los webhooks pueden bloquear despliegues. Actualizar kyverno y después kyverno-policies."
+    },
+    "kyverno-policies": {
+      "group": "Kyverno",
+      "workflow": "tool-kyverno",
+      "component": "kyverno-policies",
+      "notes": "Chart propio de la plataforma (políticas de workloads, imágenes y pod security)."
+    },
+    "k6-operator": {
+      "group": "Pruebas",
+      "workflow": "tool-k6",
+      "releaseNotes": "https://github.com/grafana/k6-operator/releases",
+      "notes": "Sin pruebas de carga en curso durante la actualización."
+    },
+    "litmus": {
+      "group": "Pruebas",
+      "workflow": "tool-litmus",
+      "releaseNotes": "https://github.com/litmuschaos/litmus-helm/releases",
+      "notes": "Dos charts (litmus-core y kubernetes-chaos) con versiones propias. Sin experimentos en curso."
+    },
+    "sonarqube": {
+      "group": "Calidad",
+      "workflow": "tool-sonarqube",
+      "releaseNotes": "https://github.com/SonarSource/helm-chart-sonarqube/releases",
+      "upgradeGuide": "https://docs.sonarsource.com/sonarqube-server/latest/server-upgrade-and-maintenance/upgrade/upgrade-the-server/",
+      "notes": "Migra la base de datos al arrancar. Respaldar la base antes y no saltar versiones LTA."
+    },
+    "nexus": {
+      "group": "Artefactos",
+      "workflow": "tool-nexus",
+      "releaseNotes": "https://github.com/sonatype/helm3-charts/releases",
+      "upgradeGuide": "https://help.sonatype.com/en/upgrading-nexus-repository.html",
+      "notes": "Respaldar base de datos y blob stores antes. Ventana sin builds."
+    },
+    "arc-controller": {
+      "group": "Runners (ARC)",
+      "workflow": "tool-arc",
+      "component": "arc-controller",
+      "releaseNotes": "https://github.com/actions/actions-runner-controller/releases",
+      "upgradeGuide": "https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners-with-actions-runner-controller/deploying-runner-scale-sets-with-actions-runner-controller",
+      "notes": "Controlador y scale sets siempre en la misma versión. Helm no actualiza los CRDs de ARC: seguir la guía oficial (desinstalar scale sets y controlador, reinstalar)."
+    },
+    "arc-runners": {
+      "group": "Runners (ARC)",
+      "workflow": "tool-arc",
+      "component": "arc-runners",
+      "releaseNotes": "https://github.com/actions/actions-runner-controller/releases",
+      "upgradeGuide": "https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners-with-actions-runner-controller/deploying-runner-scale-sets-with-actions-runner-controller",
+      "notes": "Misma versión que arc-controller. Sin jobs en ejecución."
+    },
+    "arc-runners-docker": {
+      "group": "Runners (ARC)",
+      "workflow": "tool-arc",
+      "component": "arc-runners-docker",
+      "releaseNotes": "https://github.com/actions/actions-runner-controller/releases",
+      "upgradeGuide": "https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners-with-actions-runner-controller/deploying-runner-scale-sets-with-actions-runner-controller",
+      "notes": "Misma versión que arc-controller. Sin jobs en ejecución."
+    }
+  }
+}

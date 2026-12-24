@@ -4,3 +4,4 @@ build/
 .cache-loader/
 docs/repos/
 .DS_Store
+docs/apps/referencia.md

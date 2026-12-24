@@ -1,0 +1,153 @@
+{
+  "sections": {
+    "service": {
+      "title": "service",
+      "owner": "servicio",
+      "page": "./servicio-y-recursos.md",
+      "guide": "Servicio, imagen y recursos"
+    },
+    "image": {
+      "title": "image",
+      "owner": "servicio",
+      "page": "./servicio-y-recursos.md#image",
+      "guide": "Servicio, imagen y recursos"
+    },
+    "resources": {
+      "title": "resources",
+      "owner": "servicio",
+      "page": "./servicio-y-recursos.md#resources",
+      "guide": "Servicio, imagen y recursos"
+    },
+    "health": {
+      "title": "health",
+      "owner": "servicio",
+      "page": "./servicio-y-recursos.md#health",
+      "guide": "Servicio, imagen y recursos"
+    },
+    "traffic": {
+      "title": "traffic",
+      "owner": "servicio",
+      "page": "./exposicion.md",
+      "guide": "Exposición"
+    },
+    "config": {
+      "title": "config",
+      "owner": "servicio",
+      "page": "./config-y-secretos.md",
+      "guide": "Config y secretos"
+    },
+    "secrets": {
+      "title": "secrets",
+      "owner": "servicio",
+      "page": "./config-y-secretos.md#secrets",
+      "guide": "Config y secretos"
+    },
+    "ingress": {
+      "title": "ingress",
+      "owner": "servicio",
+      "page": "./exposicion.md#ingress",
+      "guide": "Exposición"
+    },
+    "rollout": {
+      "title": "rollout",
+      "owner": "servicio",
+      "page": "./despliegue.md",
+      "guide": "Estrategia de despliegue"
+    },
+    "platform": {
+      "title": "platform",
+      "owner": "plataforma",
+      "page": "./platform.md",
+      "guide": "Valores de plataforma"
+    }
+  },
+  "owners": {
+    "image.tag": "pipeline",
+    "traffic.host": "plataforma"
+  },
+  "descriptions": {
+    "service.name": "Nombre del servicio. Es el nombre del Rollout o Deployment, Service, ServiceAccount, ConfigMap y demás objetos.",
+    "service.port": "Puerto HTTP en el que escucha el contenedor. El Service expone el mismo puerto.",
+    "image.name": "Solo ambientes efímeros de PR: imagen del servicio base cuando `service.name` es `<name>-pr-<n>`.",
+    "image.tag": "Versión de la imagen. La escribe el pipeline en el GitOps del ambiente; el servicio no la define.",
+    "resources.requests.cpu": "CPU reservada por pod. Base del HPA (porcentaje de uso sobre el request).",
+    "resources.requests.memory": "Memoria reservada por pod.",
+    "resources.limits.cpu": "Tope de CPU por pod.",
+    "resources.limits.memory": "Tope de memoria por pod. Si se supera, Kubernetes reinicia el contenedor (OOMKilled).",
+    "health.liveness": "Ruta HTTP de liveness. También la usa la startupProbe.",
+    "health.readiness": "Ruta HTTP de readiness. Mientras falle, el pod no recibe tráfico.",
+    "health.startupTimeoutSeconds": "Tiempo máximo de arranque. La startupProbe revisa cada 5 s hasta este tope antes de activar liveness.",
+    "health.livenessProbe.initialDelaySeconds": "Espera antes de la primera revisión de liveness.",
+    "health.livenessProbe.periodSeconds": "Cada cuánto se revisa liveness.",
+    "health.livenessProbe.timeoutSeconds": "Tiempo máximo de respuesta de liveness.",
+    "health.livenessProbe.failureThreshold": "Fallos seguidos antes de reiniciar el contenedor.",
+    "health.readinessProbe.initialDelaySeconds": "Espera antes de la primera revisión de readiness.",
+    "health.readinessProbe.periodSeconds": "Cada cuánto se revisa readiness.",
+    "health.readinessProbe.timeoutSeconds": "Tiempo máximo de respuesta de readiness.",
+    "health.readinessProbe.failureThreshold": "Fallos seguidos antes de sacar el pod del balanceo.",
+    "traffic.provider": "Malla o controlador de entrada: `istio` (VirtualService y DestinationRule) o `nginx` (Ingress de Application Routing).",
+    "traffic.host": "Legado. Host público cuando el servicio no declara `ingress`. Usar `ingress.host`.",
+    "config": "Variables de entorno no sensibles. Se montan desde un ConfigMap. Un cambio reinicia los pods (checksum).",
+    "secrets": "Secretos del Azure Key Vault del ambiente, montados como variables de entorno con el CSI driver.",
+    "secrets[].env": "Nombre de la variable de entorno dentro del contenedor.",
+    "secrets[].keyVaultSecret": "Nombre del secreto en Key Vault, sin prefijo.",
+    "secrets[].prefix": "Prefijo propio de este secreto (`<prefix>--<keyVaultSecret>`). Vacío = sin prefijo. Omitido = `platform.keyVault.prefix`.",
+    "ingress.enabled": "Expone el servicio fuera del clúster. Con `true`, `ingress.host` es obligatorio.",
+    "ingress.host": "Host público. Debe ser `<nombre>.<platform.ingress.domain>`.",
+    "ingress.paths": "Rutas expuestas. Sin rutas = todo (`/`, Prefix).",
+    "ingress.paths[].path": "Ruta que se expone.",
+    "ingress.paths[].pathType": "`Prefix` (por defecto) o `Exact`.",
+    "ingress.paths[].rewrite": "Solo Istio. Reemplaza la parte de la ruta que coincide antes de llegar al servicio.",
+    "ingress.cors": "Solo Istio. Política CORS en el gateway.",
+    "ingress.cors.allowOrigins": "Orígenes permitidos (`https://…` o `*`). `*` no se admite con `allowCredentials: true`.",
+    "ingress.cors.allowMethods": "Métodos HTTP permitidos.",
+    "ingress.cors.allowHeaders": "Cabeceras que el navegador puede enviar.",
+    "ingress.cors.exposeHeaders": "Cabeceras de respuesta visibles para el navegador.",
+    "ingress.cors.maxAge": "Tiempo de caché del preflight (`30s`, `10m`, `1h`).",
+    "ingress.cors.allowCredentials": "Permite cookies o credenciales en peticiones CORS.",
+    "rollout.strategy": "`canary` (tráfico progresivo con análisis) o `bluegreen` (versión preview y promoción tras análisis).",
+    "rollout.canaryEnabled": "Solo con `canary`. `false` = actualización progresiva de pods sin reparto de tráfico, pasos ni análisis.",
+    "rollout.steps": "Pasos del canary. Cada paso es un `setWeight` o un `pause`.",
+    "rollout.steps[].setWeight": "Porcentaje de tráfico hacia la versión nueva.",
+    "rollout.steps[].pause": "Pausa entre pasos. El análisis sigue corriendo durante la pausa.",
+    "rollout.steps[].pause.duration": "Duración de la pausa (`30s`, `5m`, `1h`).",
+    "platform.registry": "Registro de imágenes. Kyverno solo admite el ACR corporativo.",
+    "platform.partOf": "Etiqueta `app.kubernetes.io/part-of`.",
+    "platform.team": "Equipo dueño. Etiqueta `platform.mi-org.io/team` (obligatoria por Kyverno) y destino de las notificaciones de Argo CD.",
+    "platform.replicas": "Réplicas fijas cuando el HPA está desactivado.",
+    "platform.rollouts.enabled": "`false` = Deployment estándar en lugar de Argo Rollout (sin canary ni blue-green).",
+    "platform.autoscaling.enabled": "Activa el HPA por CPU.",
+    "platform.autoscaling.minReplicas": "Mínimo de réplicas del HPA.",
+    "platform.autoscaling.maxReplicas": "Máximo de réplicas del HPA. Kyverno no admite más de 10.",
+    "platform.autoscaling.targetCPUUtilizationPercentage": "Uso de CPU objetivo (sobre el request). Kyverno exige entre 50 y 90.",
+    "platform.pdb.minAvailable": "Pods que deben quedar disponibles en mantenimientos del nodo. Solo se crea el PDB con más de 1 réplica mínima.",
+    "platform.analysis.prometheusAddress": "Prometheus que consulta el análisis del canary.",
+    "platform.analysis.successRate": "Tasa mínima de respuestas sin 5xx (0 a 1).",
+    "platform.analysis.latencyP95Ms": "Latencia p95 máxima en milisegundos.",
+    "platform.analysis.interval": "Cada cuánto se mide.",
+    "platform.analysis.count": "Cantidad de mediciones por análisis.",
+    "platform.analysis.failureLimit": "Mediciones fallidas permitidas antes de abortar el despliegue.",
+    "platform.analysis.dynatrace.enabled": "Agrega la tasa de errores de Dynatrace al análisis.",
+    "platform.analysis.dynatrace.url": "URL https del tenant de Dynatrace.",
+    "platform.analysis.dynatrace.secretName": "Secret con el token (`token`) de la API de Dynatrace.",
+    "platform.analysis.dynatrace.entitySelector": "Selector de la entidad. Vacío = `type(SERVICE),tag(\"service:<service.name>\")`.",
+    "platform.analysis.dynatrace.maxErrorRatePercent": "Tasa de errores máxima (%).",
+    "platform.istio.gateway": "Gateway de Istio por el que entra el tráfico externo.",
+    "platform.istio.timeout": "Timeout de cada petición en el VirtualService.",
+    "platform.istio.retries": "Reintentos ante errores de gateway o conexión.",
+    "platform.ingress.domain": "Dominio del ambiente. `ingress.host` debe terminar en este dominio.",
+    "platform.keyVault.name": "Key Vault del ambiente. Obligatorio si hay `secrets`.",
+    "platform.keyVault.tenantId": "Tenant de Entra ID. Obligatorio si hay `secrets`.",
+    "platform.keyVault.clientId": "Client ID de la workload identity con acceso al Key Vault. Obligatorio si hay `secrets`.",
+    "platform.keyVault.prefix": "Prefijo por defecto de los secretos (`<prefix>--<nombre>`).",
+    "platform.nginx.ingressClassName": "Clase de Ingress de NGINX (Application Routing de AKS).",
+    "platform.nginx.tlsSecretName": "Secret TLS del Ingress.",
+    "platform.networkPolicy.enabled": "Crea la NetworkPolicy del servicio.",
+    "platform.networkPolicy.allowedNamespaces": "Namespaces que pueden llamar al servicio, además de su propio namespace.",
+    "platform.tmpSizeLimit": "Tamaño máximo de `/tmp` (emptyDir). El sistema de archivos raíz es de solo lectura.",
+    "resources.requests": "Recursos reservados por pod (`cpu` y `memory`). Obligatorios por Kyverno.",
+    "resources.limits": "Topes de recursos por pod (`cpu` y `memory`). Obligatorios por Kyverno.",
+    "health.livenessProbe": "Ajustes finos de la liveness. Lo omitido toma el valor por defecto.",
+    "health.readinessProbe": "Ajustes finos de la readiness. Lo omitido toma el valor por defecto."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "label": "Aplicaciones · values",
+  "position": 4,
+  "className": "icon-apps badge-new",
+  "collapsed": true,
+  "link": {
+    "type": "doc",
+    "id": "apps/index"
+  }
+}

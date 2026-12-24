@@ -1,0 +1,168 @@
+---
+title: Ejemplos de values
+sidebar_label: Ejemplos
+sidebar_position: 9
+description: Recetas de values para los casos más comunes, listas para copiar.
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+Cada receta muestra solo lo que cambia respecto de lo mínimo. Están basadas en los casos que el chart prueba en su CI (`charts/microservice-base/ci/`).
+
+## Servicio con secretos de Key Vault
+
+<Tabs>
+  <TabItem value="svc" label="helm/values-dev.yaml" default>
+
+```yaml
+config:
+  DB_HOST: pg-orders-dev.postgres.database.azure.com
+  DB_NAME: orders
+
+secrets:
+  - env: DB_PASSWORD
+    keyVaultSecret: db-password
+  - env: MTLS_CA
+    keyVaultSecret: mtls-ca
+    prefix: shared
+```
+
+  </TabItem>
+  <TabItem value="gitops" label="GitOps (DevSecOps)">
+
+```yaml
+platform:
+  keyVault:
+    name: kv-ncd-backend-dev
+    tenantId: <tenant-id>
+    clientId: <client-id>
+    prefix: ms-orders
+```
+
+  </TabItem>
+  <TabItem value="result" label="Resultado">
+
+| Variable | Secreto leído en Key Vault |
+|---|---|
+| `DB_PASSWORD` | `ms-orders--db-password` |
+| `MTLS_CA` | `shared--mtls-ca` |
+
+  </TabItem>
+</Tabs>
+
+## Rutas con rewrite y CORS (Istio)
+
+```yaml
+ingress:
+  enabled: true
+  host: ms-sample.dev.mi-dominio.internal
+  paths:
+    - path: /products
+      rewrite: /api/v1/products
+    - path: /actuator/health
+      pathType: Exact
+  cors:
+    allowOrigins: [https://app.dev.mi-dominio.internal]
+    allowMethods: [GET, POST, OPTIONS]
+    allowHeaders: [Authorization, Content-Type]
+    maxAge: 1h
+```
+
+## NGINX con blue-green
+
+```yaml
+traffic:
+  provider: nginx
+
+ingress:
+  enabled: true
+  host: ms-sample.mi-dominio.internal
+
+rollout:
+  strategy: bluegreen
+```
+
+Crea un Ingress de Application Routing, el Service `ms-sample-preview` y el análisis antes de promover.
+
+## Sin canary (actualización progresiva)
+
+```yaml
+rollout:
+  strategy: canary
+  canaryEnabled: false
+```
+
+Útil para servicios internos sin tráfico externo suficiente para medir, o para procesos batch. Sigue siendo un Rollout, sin pasos ni análisis.
+
+## Arranque lento y probes tolerantes
+
+```yaml
+health:
+  liveness: /health/live
+  readiness: /health/ready
+  startupTimeoutSeconds: 180
+  livenessProbe:
+    failureThreshold: 5
+  readinessProbe:
+    periodSeconds: 10
+    timeoutSeconds: 5
+```
+
+## Canary por ambiente
+
+<Tabs groupId="ambiente">
+  <TabItem value="dev" label="dev" default>
+
+```yaml
+rollout:
+  steps:
+    - setWeight: 50
+    - pause: { duration: 30s }
+```
+
+  </TabItem>
+  <TabItem value="qa" label="qa">
+
+```yaml
+rollout:
+  steps:
+    - setWeight: 20
+    - pause: { duration: 2m }
+    - setWeight: 50
+    - pause: { duration: 2m }
+```
+
+  </TabItem>
+  <TabItem value="prod" label="prod">
+
+```yaml
+rollout:
+  steps:
+    - setWeight: 10
+    - pause: { duration: 5m }
+    - setWeight: 30
+    - pause: { duration: 5m }
+    - setWeight: 60
+    - pause: { duration: 5m }
+```
+
+  </TabItem>
+</Tabs>
+
+## Ambiente efímero de PR
+
+El nombre del servicio lleva el número del PR y la imagen es la del servicio base:
+
+```yaml
+service:
+  name: ms-orders-pr-123
+image:
+  name: ms-orders
+```
+
+Cualquier otro `image.name` hace fallar el chart.
+
+## Servicio interno (sin exposición)
+
+No declares `ingress`. El servicio queda accesible solo dentro del clúster en `http://ms-orders.<namespace>.svc.cluster.local:8080`.

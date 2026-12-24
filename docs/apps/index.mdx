@@ -1,0 +1,176 @@
+---
+title: Values de aplicaciones
+sidebar_label: Cómo funcionan
+sidebar_position: 1
+description: Cómo se combinan los values de un microservicio en AKS, qué define cada quién y cómo validarlos antes del PR.
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Cards, Card } from '@site/src/components/Cards';
+
+Todos los microservicios de AKS se despliegan con el chart `microservice-base` de `platform-charts`. El repo del servicio no tiene plantillas de Kubernetes: solo **values**. Esta sección explica qué acepta el chart, cómo escribirlos y qué objetos genera.
+
+<Cards>
+  <Card title="Referencia completa" icon="ListChecks" to="/apps/referencia">
+    Cada clave con su tipo, valor por defecto, reglas y quién la define.
+  </Card>
+  <Card title="Ejemplos" icon="FileText" to="/apps/ejemplos">
+    Recetas listas para copiar: mínimo, secretos, NGINX, blue-green, CORS.
+  </Card>
+  <Card title="Errores y validaciones" icon="TriangleAlert" to="/apps/errores">
+    Qué significa cada error del chart y de Kyverno, y cómo resolverlo.
+  </Card>
+</Cards>
+
+## De dónde salen los values
+
+Argo CD combina cuatro capas. Si una clave aparece en varias, **gana la última**.
+
+```mermaid
+flowchart LR
+  A["1 · chart<br/>values.yaml<br/>valores por defecto"] --> B["2 · repo del servicio<br/>helm/values.yaml<br/>común a todos los ambientes"]
+  B --> C["3 · repo del servicio<br/>helm/values-#60;env#62;.yaml<br/>dev · qa · prod"]
+  C --> D["4 · platform-gitops-aks<br/>envs/#60;env#62;/#60;servicio#62;/values.yaml<br/>image.tag y platform.*"]
+  D --> E(["Objetos en AKS"])
+```
+
+| Capa | Archivo | Quién lo edita | Qué va ahí |
+|---|---|---|---|
+| 1 | `platform-charts/charts/microservice-base/values.yaml` | DevSecOps | Valores por defecto del chart |
+| 2 | `helm/values.yaml` en el repo del servicio | Equipo del servicio | Lo común: `service`, `health`, `traffic`, `rollout.strategy` |
+| 3 | `helm/values-dev.yaml`, `values-qa.yaml`, `values-prod.yaml` | Equipo del servicio | Lo que cambia por ambiente: `resources`, `config`, `secrets`, `ingress`, `rollout.steps` |
+| 4 | `platform-gitops-aks/envs/<env>/<servicio>/values.yaml` | Pipeline y DevSecOps | `image.tag` (lo escribe el pipeline) y `platform.*` (Key Vault, dominio, HPA, PDB, análisis) |
+
+Un archivo que no existe se ignora (`ignoreMissingValueFiles`), así que `values-qa.yaml` es opcional.
+
+Además de los values, cada servicio tiene un `app.yaml` en `platform-gitops-aks/envs/<env>/<servicio>/`:
+
+| Campo | Para qué sirve |
+|---|---|
+| `service`, `namespace`, `team` | Nombre del release, namespace destino y equipo (etiquetas y notificaciones de Argo CD) |
+| `sourceRepo` | Repo del servicio de donde se leen `helm/values*.yaml` |
+| `sourceRevision` | Commit exacto del repo del servicio. Lo actualiza el pipeline en cada despliegue: un cambio en `helm/` llega a AKS con el siguiente despliegue, no al hacer merge |
+| `chartRevision` | Rama o tag de `platform-charts`. Un cambio del chart no llega al servicio hasta que se sube este valor |
+
+:::warning Las listas se reemplazan, no se combinan
+
+Helm combina los mapas clave por clave, pero **una lista del archivo posterior reemplaza a la anterior completa**. Si `values-prod.yaml` define `secrets`, `ingress.paths` o `rollout.steps`, esa lista es la única que vale en prod: no se suma a la de `values.yaml`.
+
+:::
+
+## Qué define cada quién
+
+| Bloque | Servicio | Pipeline | DevSecOps |
+|---|---|---|---|
+| `service`, `health`, `traffic.provider`, `rollout` | Sí | — | — |
+| `resources`, `config`, `secrets`, `ingress` | Sí, por ambiente | — | — |
+| `image.tag` | — | Sí, en cada despliegue | — |
+| `platform.*` | — | — | Sí, por ambiente |
+| `traffic.host` (legado) | — | — | Se reemplaza por `ingress.host` |
+
+Si necesitas cambiar algo de `platform.*` (más réplicas, otro umbral de análisis, acceso a Key Vault), pídelo a DevSecOps: vive en el GitOps del ambiente.
+
+## Lo mínimo
+
+<Tabs groupId="ambiente">
+  <TabItem value="base" label="helm/values.yaml" default>
+
+```yaml
+service:
+  name: ms-orders
+  port: 8080
+
+health:
+  liveness: /actuator/health/liveness
+  readiness: /actuator/health/readiness
+  startupTimeoutSeconds: 90
+
+traffic:
+  provider: istio
+
+rollout:
+  strategy: canary
+```
+
+  </TabItem>
+  <TabItem value="dev" label="helm/values-dev.yaml">
+
+```yaml
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { cpu: 500m, memory: 512Mi }
+
+config:
+  APP_ENV: dev
+  LOG_LEVEL: DEBUG
+
+ingress:
+  enabled: true
+  host: ms-orders.dev.mi-dominio.internal
+
+rollout:
+  steps:
+    - setWeight: 50
+    - pause: { duration: 30s }
+```
+
+  </TabItem>
+  <TabItem value="prod" label="helm/values-prod.yaml">
+
+```yaml
+resources:
+  requests: { cpu: 500m, memory: 512Mi }
+  limits: { cpu: "1", memory: 768Mi }
+
+config:
+  APP_ENV: prod
+  LOG_LEVEL: INFO
+
+ingress:
+  enabled: true
+  host: ms-orders.mi-dominio.internal
+
+rollout:
+  steps:
+    - setWeight: 10
+    - pause: { duration: 5m }
+    - setWeight: 30
+    - pause: { duration: 5m }
+    - setWeight: 60
+    - pause: { duration: 5m }
+```
+
+  </TabItem>
+</Tabs>
+
+Con esto el chart crea un Argo Rollout canary con Istio, Service, ServiceAccount, ConfigMap, HPA, PDB, NetworkPolicy, VirtualService, DestinationRule y el análisis automático. Detalle en [Recursos generados](./recursos-generados.md).
+
+## Validar antes del PR
+
+El job `build` del PR ya renderiza el chart con los values de cada ambiente y pasa Kyverno. Para probar en tu máquina antes:
+
+```bash
+git clone --depth 1 https://github.com/cvch29/platform-charts.git /tmp/platform-charts
+
+cat > /tmp/platform-dev.yaml <<'EOF'
+image:
+  tag: v0.0.0-dev.1
+platform:
+  ingress:
+    domain: dev.mi-dominio.internal
+  team: mi-equipo
+  keyVault:
+    name: kv-ejemplo
+    tenantId: 00000000-0000-0000-0000-000000000000
+    clientId: 00000000-0000-0000-0000-000000000000
+EOF
+
+helm lint /tmp/platform-charts/charts/microservice-base \
+  -f helm/values.yaml -f helm/values-dev.yaml -f /tmp/platform-dev.yaml
+
+helm template ms-orders /tmp/platform-charts/charts/microservice-base \
+  -f helm/values.yaml -f helm/values-dev.yaml -f /tmp/platform-dev.yaml
+```
+
+`/tmp/platform-dev.yaml` simula la capa 4 con valores ficticios: solo sirve para renderizar. Para usar la misma versión del chart que tu ambiente, clona con `--branch <chartRevision>`.

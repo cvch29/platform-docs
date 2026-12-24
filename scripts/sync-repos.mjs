@@ -1,55 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { site, config, owner, mode, fetchFile, listDir } from './lib/source.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const site = path.resolve(here, '..');
-const config = JSON.parse(await fs.readFile(path.join(site, 'repos.json'), 'utf8'));
-const owner = process.env.DOCS_OWNER || config.owner;
-const token = process.env.DOCS_TOKEN || '';
-const localRoot = path.resolve(site, process.env.DOCS_LOCAL_ROOT || '..');
 const outDir = path.join(site, 'docs', 'repos');
-const mode = token ? 'github' : 'local';
-
 const moved = config.moved;
-
-async function fetchFile(repo, file) {
-  if (mode === 'local') {
-    try {
-      return await fs.readFile(path.join(localRoot, repo, file), 'utf8');
-    } catch {
-      return null;
-    }
-  }
-  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${file.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(config.ref)}`;
-  const res = await fetch(url, {
-    headers: {
-      Accept: 'application/vnd.github.raw+json',
-      Authorization: `Bearer ${token}`,
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'platform-docs-sync',
-    },
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`${repo}/${file}: HTTP ${res.status}`);
-  return await res.text();
-}
-
-async function listDir(repo, dir) {
-  if (mode === 'local') {
-    try {
-      const entries = await fs.readdir(path.join(localRoot, repo, dir), { withFileTypes: true });
-      return entries.filter((e) => e.isDirectory()).map((e) => e.name).sort();
-    } catch {
-      return [];
-    }
-  }
-  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${dir}?ref=${encodeURIComponent(config.ref)}`, {
-    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'platform-docs-sync' },
-  });
-  if (!res.ok) return [];
-  return (await res.json()).filter((e) => e.type === 'dir').map((e) => e.name).sort();
-}
 
 function toDoc(dest, docFile, anchor) {
   let r = path.posix.relative(path.posix.dirname(`repos/${dest}`), docFile);

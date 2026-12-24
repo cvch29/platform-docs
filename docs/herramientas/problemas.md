@@ -1,7 +1,7 @@
 ---
 title: "Problemas encontrados y cómo se resolvieron"
 sidebar_label: "Problemas resueltos"
-sidebar_position: 9
+sidebar_position: 11
 ---
 
 | Síntoma | Causa | Solución |

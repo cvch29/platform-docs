@@ -45,6 +45,12 @@ jobs:
           owner: ${{ github.repository_owner }}
           permission-contents: read
 
+      - name: Tool versions
+        env:
+          DOCS_TOKEN: ${{ steps.app-token.outputs.token }}
+          DOCS_OWNER: ${{ github.repository_owner }}
+        run: npm run versions
+
       - name: Configure Pages
         id: pages
         if: github.event_name != 'pull_request'

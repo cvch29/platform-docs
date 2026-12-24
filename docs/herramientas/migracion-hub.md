@@ -1,7 +1,7 @@
 ---
 title: "Registro: migración al modelo hub, fases 1 y 2 en dev"
 sidebar_label: "Migración al hub"
-sidebar_position: 8
+sidebar_position: 10
 ---
 
 ## Plan del hub

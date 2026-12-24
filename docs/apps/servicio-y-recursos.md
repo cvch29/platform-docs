@@ -1,0 +1,115 @@
+---
+title: "Servicio, imagen y recursos"
+sidebar_label: "Servicio, imagen y recursos"
+sidebar_position: 3
+description: "service, image, resources y health: nombre, puerto, versión de la imagen, CPU y memoria, y probes."
+---
+
+Los cuatro bloques obligatorios del contrato. Sin ellos el schema rechaza el despliegue.
+
+## service
+
+```yaml
+service:
+  name: ms-orders
+  port: 8080
+```
+
+| Clave | Regla | Notas |
+|---|---|---|
+| `name` | Minúsculas, números y guiones; empieza con letra; 3 a 42 caracteres | Es el nombre de todos los objetos: Rollout, Service, ServiceAccount, `<name>-config`, `<name>-secrets`, HPA, PDB |
+| `port` | 1 a 65535 | Puerto en el que escucha la aplicación dentro del contenedor. El Service expone el mismo puerto con nombre `http` |
+
+Desde otro servicio del clúster se llama con `http://<service.name>.<namespace>.svc.cluster.local:<port>`.
+
+## image
+
+```yaml
+image:
+  tag: v1.4.2
+```
+
+La imagen final es `<platform.registry>/<service.name>:<image.tag>`, por ejemplo `acrcvch29.azurecr.io/ms-orders:v1.4.2`.
+
+| Clave | Quién | Regla |
+|---|---|---|
+| `tag` | **El pipeline**, en el GitOps del ambiente | `vX.Y.Z-dev.N` o `vX.Y.Z-rc.N` en dev, `vX.Y.Z-rc.N` en qa, `vX.Y.Z` en prod. Nunca `latest` ni vacío |
+| `name` | Solo ambientes efímeros de PR | Cuando `service.name` es `<name>-pr-<n>`, apunta a la imagen del servicio base. En cualquier otro caso el chart falla |
+
+:::info No pongas `image.tag` en `helm/values*.yaml`
+
+El pipeline escribe el tag en `platform-gitops-aks` en cada despliegue y esa capa gana. Un tag en el repo del servicio no tiene efecto y confunde.
+
+:::
+
+Kyverno, además, exige que la imagen venga del ACR corporativo y que esté firmada con Cosign y tenga SBOM atestado por el job `build` de `platform-workflows`. Una imagen construida a mano no arranca.
+
+## resources
+
+```yaml
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+```
+
+`requests` y `limits` son obligatorios, cada uno con `cpu` y `memory` (los exige el schema y Kyverno).
+
+| Valor por defecto | CPU | Memoria |
+|---|---|---|
+| `requests` | `100m` | `256Mi` |
+| `limits` | `500m` | `512Mi` |
+
+Cómo elegirlos:
+
+- **`requests.cpu`** es la base del HPA: con el objetivo por defecto de 70 %, el HPA escala cuando el uso medio supera el 70 % del request. Un request muy bajo escala de más; uno muy alto no escala nunca.
+- **`limits.memory`** es un corte duro: si el proceso lo supera, Kubernetes lo reinicia (`OOMKilled`). En Java, deja margen sobre el heap (`-XX:MaxRAMPercentage` alrededor de 75 %).
+- Define `resources` en `values-<env>.yaml`: prod suele necesitar más que dev.
+- `cpu` acepta texto (`500m`, `"1"`) o número (`1`). `memory` siempre texto (`512Mi`, `1Gi`).
+
+## health
+
+```yaml
+health:
+  liveness: /actuator/health/liveness
+  readiness: /actuator/health/readiness
+  startupTimeoutSeconds: 90
+  livenessProbe:
+    initialDelaySeconds: 0
+    failureThreshold: 3
+```
+
+El chart crea tres probes HTTP sobre el puerto `http`:
+
+| Probe | Ruta | Para qué | Configuración |
+|---|---|---|---|
+| startup | `health.liveness` | Da tiempo a arrancar antes de activar liveness | Cada 5 s, hasta `startupTimeoutSeconds` (por defecto 60, entre 10 y 600) |
+| liveness | `health.liveness` | Reinicia el contenedor si deja de responder | `health.livenessProbe.*` |
+| readiness | `health.readiness` | Saca el pod del balanceo mientras falle | `health.readinessProbe.*` |
+
+Valores por defecto de los ajustes finos:
+
+| Ajuste | liveness | readiness | Rango |
+|---|---|---|---|
+| `initialDelaySeconds` | 0 | 0 | 0 a 600 |
+| `periodSeconds` | 10 | 5 | 1 a 300 |
+| `timeoutSeconds` | 2 | 2 | 1 a 60 |
+| `failureThreshold` | 3 | 3 | 1 a 30 |
+
+Rutas por tecnología:
+
+| Stack | liveness | readiness |
+|---|---|---|
+| Java · Spring Boot (actuator) | `/actuator/health/liveness` (por defecto) | `/actuator/health/readiness` (por defecto) |
+| Node.js · Go | La ruta que exponga la app, por ejemplo `/health/live` | Por ejemplo `/health/ready` |
+
+:::tip Arranque lento
+
+Si la app tarda en arrancar, sube `startupTimeoutSeconds` en lugar de `livenessProbe.initialDelaySeconds`: la startup probe solo espera lo necesario, y después liveness reacciona rápido.
+
+:::
+
+Las rutas deben empezar con `/`, responder sin autenticación y no depender de servicios externos en liveness (si la base de datos cae, reiniciar el pod no lo arregla).

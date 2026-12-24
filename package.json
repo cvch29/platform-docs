@@ -5,12 +5,14 @@
   "scripts": {
     "sync": "node scripts/sync-repos.mjs",
     "icons": "node scripts/icons.mjs",
-    "prestart": "node scripts/sync-repos.mjs",
-    "prebuild": "node scripts/sync-repos.mjs",
+    "prestart": "node scripts/sync-repos.mjs && node scripts/chart-values.mjs",
+    "prebuild": "node scripts/sync-repos.mjs && node scripts/chart-values.mjs",
     "start": "docusaurus start",
     "build": "docusaurus build",
     "serve": "docusaurus serve",
-    "clear": "docusaurus clear"
+    "clear": "docusaurus clear",
+    "versions": "node scripts/tool-versions.mjs",
+    "values": "node scripts/chart-values.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
@@ -21,7 +23,9 @@
     "lucide-react": "1.96.0",
     "prism-react-renderer": "^2.4.1",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "js-yaml": "4.3.3",
+    "@docusaurus/theme-mermaid": "3.10.2"
   },
   "devDependencies": {
     "lucide-static": "1.96.0"

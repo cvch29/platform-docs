@@ -1,7 +1,7 @@
 ---
 title: "Pendientes y opciones abiertas"
 sidebar_label: "Pendientes"
-sidebar_position: 10
+sidebar_position: 12
 ---
 
 | Tema | Opciones | Recomendación |

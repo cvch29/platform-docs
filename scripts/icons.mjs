@@ -12,6 +12,7 @@ const icons = {
   security: 'shield-check',
   lab: 'flask-conical',
   repos: 'folder-git-2',
+  apps: 'boxes',
 };
 
 const read = (name) =>

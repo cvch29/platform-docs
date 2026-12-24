@@ -1,0 +1,25 @@
+---
+title: Versiones de las herramientas
+sidebar_label: Versiones
+sidebar_position: 7
+sidebar_class_name: badge-new
+description: Versión de cada herramienta en platform-charts comparada con la última versión publicada por su proyecto.
+hide_table_of_contents: true
+---
+
+import ToolVersions, { VersionSummary, Generated } from '@site/src/components/ToolVersions';
+
+Versión de cada chart de `platform-charts/tools/*/Chart.yaml` (rama `main`, la que siguen hoy todos los clústeres) frente a la última versión estable publicada en su repositorio Helm. Comparación del <Generated />: se recalcula en cada publicación del sitio y de lunes a viernes.
+
+<VersionSummary />
+
+<ToolVersions />
+
+## Cómo leerla
+
+- **Actual**: versión del chart en `main`. Dev la tiene instalada; qa, prod y tools la tendrán al conectarse al hub. La versión de la aplicación (`app`) es la que declara ese chart.
+- **Última publicada**: versión estable más alta del repositorio Helm (sin `-rc`, `-beta`). Para ARC se consultan los tags del registro OCI.
+- **Diferencia**: salto de versión del **chart**. Un chart puede subir de major sin que cambie la major de la aplicación, y al revés: lee siempre las notas.
+- **Chart propio**: `kyverno-policies` es de la plataforma y no tiene upstream.
+
+Renovate abre un PR por cada versión nueva en `platform-charts` (`groupName: platform tools …`). Los saltos major esperan aprobación en el Dependency Dashboard. Para aplicar una versión: [Manual de upgrade](./manual-upgrade.md).

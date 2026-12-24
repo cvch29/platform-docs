@@ -3,11 +3,13 @@ import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import SearchBar from '@theme/SearchBar';
-import { ArrowUpRight, LayoutDashboard, Network, FolderGit2 } from 'lucide-react';
+import { ArrowUpRight, Boxes, CircleArrowUp, LayoutDashboard, FolderGit2 } from 'lucide-react';
+import ThemeToggle from './ThemeToggle';
 
 const links = [
-  { label: 'Estado de la plataforma', to: '/estado', Icon: LayoutDashboard, badge: 'Nuevo' },
-  { label: 'Diagramas', to: '/empezar/diagramas', Icon: Network },
+  { label: 'Values de aplicaciones', to: '/apps', Icon: Boxes, badge: 'Nuevo' },
+  { label: 'Versiones de herramientas', to: '/herramientas/versiones', Icon: CircleArrowUp },
+  { label: 'Estado de la plataforma', to: '/estado', Icon: LayoutDashboard },
   { label: 'GitHub', to: 'https://github.com/{owner}', Icon: FolderGit2, external: true },
 ];
 
@@ -16,13 +18,16 @@ export default function SidebarHead() {
   const logo = useBaseUrl('/img/logo.svg');
   return (
     <div className="pd-side">
-      <Link to="/" className="pd-brand">
-        <img src={logo} alt="" width="32" height="32" />
-        <span className="pd-brand__text">
-          <span className="pd-brand__title">{siteConfig.title}</span>
-          <span className="pd-brand__meta">Documentación · main</span>
-        </span>
-      </Link>
+      <div className="pd-brand-row">
+        <Link to="/" className="pd-brand">
+          <img src={logo} alt="" width="32" height="32" />
+          <span className="pd-brand__text">
+            <span className="pd-brand__title">{siteConfig.title}</span>
+            <span className="pd-brand__meta">Documentación · main</span>
+          </span>
+        </Link>
+        <ThemeToggle />
+      </div>
       <div className="pd-search">
         <SearchBar />
       </div>

@@ -1,4 +1,7 @@
 import {
+  CircleArrowUp,
+  Boxes,
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
   Compass,
@@ -20,6 +23,9 @@ import {
 } from 'lucide-react';
 
 export default {
+  CircleArrowUp,
+  Boxes,
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
   Compass,
