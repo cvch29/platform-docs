@@ -1,6 +1,32 @@
 [
-  { "fecha": "24-12-2026", "titulo": "Guía de values de aplicaciones", "texto": "Todo lo que acepta microservice-base, con referencia generada desde el schema, ejemplos y errores.", "to": "/apps" },
-  { "fecha": "24-12-2026", "titulo": "Versiones y manual de upgrade", "texto": "Versión de cada herramienta frente a la última publicada y el procedimiento para actualizar.", "to": "/herramientas/versiones" },
-  { "fecha": "24-12-2026", "titulo": "OIDC con tribu y squad", "texto": "La plantilla de subject con dos custom properties funcionó en app-saveio-android.", "to": "/laboratorios/saveio-tribu-squad" },
-  { "fecha": "24-12-2026", "titulo": "Herramientas gestionadas con Helm", "texto": "Workflows tool-* por tecnología con install, upgrade, adopt, diff, rollback y diagnóstico.", "to": "/herramientas/workflows" }
+  {
+    "fecha": "24-12-2026",
+    "titulo": "Identidades por tribu, squad y dominio",
+    "texto": "Login a Azure elegido por las custom properties del repo, Key Vault por tribu y alta on demand con el workflow github-identity.",
+    "to": "/seguridad/identidades-por-tribu"
+  },
+  {
+    "fecha": "24-12-2026",
+    "titulo": "Guía de values de aplicaciones",
+    "texto": "Todo lo que acepta microservice-base, con referencia generada desde el schema, ejemplos y errores.",
+    "to": "/apps"
+  },
+  {
+    "fecha": "24-12-2026",
+    "titulo": "Versiones y manual de upgrade",
+    "texto": "Versión de cada herramienta frente a la última publicada y el procedimiento para actualizar.",
+    "to": "/herramientas/versiones"
+  },
+  {
+    "fecha": "24-12-2026",
+    "titulo": "OIDC con tribu y squad",
+    "texto": "La plantilla de subject con dos custom properties funcionó en app-saveio-android.",
+    "to": "/laboratorios/saveio-tribu-squad"
+  },
+  {
+    "fecha": "24-12-2026",
+    "titulo": "Herramientas gestionadas con Helm",
+    "texto": "Workflows tool-* por tecnología con install, upgrade, adopt, diff, rollback y diagnóstico.",
+    "to": "/herramientas/workflows"
+  }
 ]

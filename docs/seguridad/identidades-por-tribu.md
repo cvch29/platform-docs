@@ -1,0 +1,97 @@
+---
+title: "Identidades por tribu, squad y dominio"
+sidebar_label: "Identidades por tribu"
+sidebar_position: 7
+sidebar_class_name: badge-new
+---
+
+Los pipelines de las aplicaciones entran a Azure con una identidad por **tribu + squad + dominio + ambiente**. La eligen las custom properties del repo, no un secret por repo: una sola federated credential cubre todos los repos con la misma combinación.
+
+## Modelo
+
+| Pieza | Valor |
+|---|---|
+| Identidad | `id-gh-<tribu>-<squad>-<dominio>-<env>` en `rg-tribus-<env>` |
+| Subject | `repository_owner_id:<org>:repo_property_tribu:<tribu>:repo_property_squad:<squad>:repo_property_dominio:<dominio>:environment:<env>` |
+| Key Vault | `kv-ncd-<tribu>-<env>` (`prd` en prod), uno por tribu y ambiente, con private endpoint |
+| Permisos | los del dominio en `catalog/dominios.json`; `key-vault-secrets` apunta al Key Vault de la tribu |
+| Client ID | variable de organización `AZURE_GH_IDENTITIES`, clave `<tribu>/<squad>/<dominio>/<env>` |
+
+| Dominio | Permisos |
+|---|---|
+| `mobile-android`, `mobile-ios` | Key Vault Secrets User sobre el Key Vault de la tribu |
+| `backend-ms` | Key Vault Secrets User, AcrPush, AKS Cluster User |
+| `backend-api` | Key Vault Secrets User, API Management Service Contributor |
+| `backend-fun` | Key Vault Secrets User, Website Contributor sobre las Function Apps |
+
+:::warning Aislamiento de secretos
+Dentro de una tribu, todos sus squads y dominios ven los mismos secretos. La identidad separa por squad y dominio el acceso a AKS, ACR, APIM y Functions; los secretos solo se separan por tribu.
+:::
+
+## Requisito único en la organización
+
+Las custom properties `tribu`, `squad` y `dominio` tienen que estar habilitadas para el token OIDC en la configuración de Actions OIDC de la organización (lo hace un admin de la org, una sola vez). Sin eso, GitHub rechaza la plantilla del subject con *The following repository properties are not opted-in for OIDC token inclusion*. La API equivalente es `POST /orgs/{org}/actions/oidc/customization/properties/repo` con `{"custom_property_name": "<propiedad>"}` (permiso *Administration* de la organización).
+
+## Pedir una identidad
+
+En `platform-infrastructure`, **Actions → github-identity → Run workflow**:
+
+| Input | Ejemplo |
+|---|---|
+| `tribu` | `canales` |
+| `squad` | `squad-test` |
+| `dominio` | `mobile-android` |
+| `ambientes` | `dev` |
+| `accion` | `alta` |
+| `subject` | `dry-run` |
+
+```mermaid
+flowchart LR
+  A[github-identity] --> B{Catálogo y custom property dominio}
+  B -- inválido --> X[Falla con el motivo]
+  B -- válido --> C[PR con registro.json]
+  C --> D[Plan de tribus en el PR]
+  D --> E[Merge]
+  E --> F[infra-env aplica con aprobación]
+  F --> G[AZURE_GH_IDENTITIES actualizada]
+  G --> H[github-identity con subject: aplicar]
+```
+
+1. El workflow valida la combinación contra `catalog/tribus.json` (el squad debe ser de la tribu) y `catalog/dominios.json`, comprueba que el dominio sea un valor permitido de la custom property y lista los repos que hoy la tienen.
+2. Abre un PR con `environments/<env>/tribus/registro.json`. El PR planifica el stack `tribus`.
+3. Al hacer merge, `infra-<env>` crea la identidad (y el Key Vault de la tribu si es la primera) y publica el client ID en `AZURE_GH_IDENTITIES`.
+4. Con la identidad ya creada, vuelve a ejecutar `github-identity` con `subject: aplicar` (o hazlo repo por repo) para que el token de esos repos tenga el subject nuevo.
+
+:::danger Cambiar la plantilla del subject corta el login actual
+Desde ese momento, las federated credentials con el subject por defecto (`repo:<org>/<repo>:environment:<env>`) dejan de servirle al repo. Hazlo cuando la identidad nueva ya exista y el Key Vault de la tribu tenga los secretos.
+:::
+
+## En los pipelines
+
+Los workflows de build, deploy y empaquetado pasan `identities: ${{ vars.AZURE_GH_IDENTITIES }}` a `shared/azure-login` y `shared/platform-secrets-kv`:
+
+- `azure-login` pide el token OIDC, lee `repo_property_tribu`, `repo_property_squad`, `repo_property_dominio` y `environment` y busca esa clave en la variable.
+- Si la encuentra, hace login con esa identidad y entrega el Key Vault de la tribu; `load-secrets-kv` lee de ahí en vez del Key Vault de `secrets-kv/<tipo>.yml`.
+- Si el repo no tiene las propiedades o la combinación no está registrada, usa `AZURE_CLIENT_ID` como hasta ahora.
+
+Los workflows de chaos y de pruebas de carga y regresión siguen con su identidad propia, que tiene permisos sobre los namespaces `litmus` y `k6`. Un repo que los use necesita esas credenciales con el subject nuevo antes de cambiar su plantilla.
+
+## Reglas y límites
+
+| Regla | Por qué |
+|---|---|
+| Tribu en minúscula, sin guiones, máximo 13 caracteres | `kv-ncd-<tribu>-prd` no puede pasar de 24 caracteres |
+| No se da de baja la última identidad de una tribu en un ambiente | El Key Vault tiene `prevent_destroy` y la protección de purga reserva su nombre 90 días |
+| Tribus y squads nuevos: PR a `catalog/tribus.json` | El squad tiene que pertenecer a la tribu; las custom properties no lo garantizan |
+| Dominio nuevo: `catalog/dominios.json` y valores permitidos de la custom property | `workflows-self-service-github-org-custom-properties` agrega el valor sin quitar los existentes |
+| Solo los actores de la organización editan las custom properties | Quien cambia `tribu`, `squad` o `dominio` de un repo cambia sus accesos en Azure |
+
+## Pruebas del piloto
+
+| Prueba | Resultado esperado |
+|---|---|
+| Login desde un repo con la combinación registrada | OK, con la identidad `id-gh-…` |
+| Cambiar el `squad` del repo a otro | Falla con `AADSTS700213` |
+| Repo sin `dominio` | Usa `AZURE_CLIENT_ID` (o falla si no lo tiene) |
+| Plantilla con las claves en otro orden | Falla con `AADSTS700213` |
+| Leer un secreto del Key Vault de otra tribu | 403 |

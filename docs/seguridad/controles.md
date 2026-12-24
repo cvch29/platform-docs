@@ -1,7 +1,7 @@
 ---
 title: "Controles: quién puede obtener el token"
 sidebar_label: "Controles del token"
-sidebar_position: 7
+sidebar_position: 8
 ---
 
 GitHub ejecuta un workflow desde la rama donde ocurre el evento, no solo desde `main`:

@@ -1,7 +1,7 @@
 ---
 title: "Referencias"
 sidebar_label: "Referencias"
-sidebar_position: 8
+sidebar_position: 9
 ---
 
 - GitHub: [OIDC token claims (sección «Including repository custom properties in OIDC tokens»)](https://docs.github.com/en/actions/reference/security/oidc), [API REST de OIDC (plantillas de subject)](https://docs.github.com/en/rest/actions/oidc), [Changelog: OIDC tokens con custom properties](https://github.blog/changelog/2026-03-12-actions-oidc-tokens-now-support-repository-custom-properties)

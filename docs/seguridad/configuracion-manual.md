@@ -8,7 +8,7 @@ Ejemplo para `dev`; para otro ambiente se cambia `dev` en todos los nombres. Tod
 
 ## La identidad y sus roles (Terraform)
 
-En `environments/dev/identities/terragrunt.hcl`:
+En el bloque `identities` de `environments/dev/terraform.tfvars`:
 
 ```hcl
 identities = {

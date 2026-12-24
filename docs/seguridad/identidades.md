@@ -25,7 +25,7 @@ Grupo de recursos `rg-identities-<env>`, nombre `id-<clave>-<env>`. Roles por cl
 | prod | `deploy` = aks-user, functions, apim |
 | tools | — (sin stack `identities`) |
 
-**Pendiente:** `id-tools-qa`, `id-tools-prod` e `id-tools-tools` no existen. Antes de operar herramientas en esos AKS hay que agregar `tools = ["aks-user", "aks-admin"]` en `environments/<env>/identities/terragrunt.hcl` (y crear el stack `identities` en `tools`), o crearlas a mano.
+**Pendiente:** `id-tools-qa`, `id-tools-prod` e `id-tools-tools` no existen. Antes de operar herramientas en esos AKS hay que agregar `tools = ["aks-user", "aks-admin"]` en el bloque `identities` de `environments/<env>/terraform.tfvars` (y crear el stack `identities` en `tools`), o crearlas a mano.
 
 ## Quién crea cada federated credential
 
