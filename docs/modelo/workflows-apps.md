@@ -5,11 +5,11 @@ sidebar_position: 4
 sidebar_class_name: badge-new
 ---
 
-Cada repo de aplicación tiene hasta cinco workflows cortos que solo llaman a su orquestador de `platform-workflows`. Toda la lógica, la configuración y los secretos viven en la plataforma; el repo declara lo mínimo.
+Cada repo de aplicación tiene hasta cinco workflows cortos (seis en las apps móviles, con `workflow-feat.yml`) que solo llaman a su orquestador de `platform-workflows`. Toda la lógica, la configuración y los secretos viven en la plataforma; el repo declara lo mínimo.
 
 Diagramas de los flujos: [TBD](pathname:///img/diagramas/3-flujo-tbd.png), [GitFlow](pathname:///img/diagramas/4-flujo-gitflow.png), [análisis de PR](pathname:///img/diagramas/5-analisis-de-pr.png) y [despliegue por dominio](pathname:///img/diagramas/6-despliegue-por-dominio.png). Todos en [Diagramas](/empezar/diagramas).
 
-## Los cinco workflows
+## Los workflows
 
 | Archivo | Evento | Orquestador | Qué hace |
 |---|---|---|---|
@@ -18,6 +18,7 @@ Diagramas de los flujos: [TBD](pathname:///img/diagramas/3-flujo-tbd.png), [GitF
 | `workflow-qa.yml` | `push` a `release/**` (GitFlow también `hotfix/**`) y manual | `workflow-<dominio>-qa` | rc, despliegue en qa, gates y sign-off de QA |
 | `workflow-prod.yml` | Manual con `release-tag: vX.Y.Z` | `workflow-<dominio>-prod` | Build del tag certificado, aprobación, despliegue y Release |
 | `workflow-rollback.yml` | Manual con motivo | `workflow-<dominio>-rollback` | Vuelve a la versión anterior (las librerías no tienen) |
+| `workflow-feat.yml` | Manual desde una rama `feat/*`, `feature/*` o `fix/*`, con destino `dev` o `qa` | `workflow-mobile-<stack>-feat` | Solo mobile: compila firmado y publica en Firebase App Distribution (Android) o TestFlight (iOS) |
 
 La rama de integración es `main` en TBD y `develop` en GitFlow. `shared-validation` comprueba la rama contra la propiedad `branching` del repo.
 
@@ -50,6 +51,34 @@ jobs:
     uses: cvch29/platform-workflows/.github/workflows/workflow-mobile-android-dev.yml@main
     secrets: inherit # zizmor: ignore[secrets-inherit] config central en shared-validation (decisión de plataforma)
 ```
+
+## Builds de ramas feature (mobile)
+
+Los desarrolladores de apps móviles pueden probar el APK o el IPA de su rama antes del PR, sin esperar el merge a la rama de integración.
+
+1. En el repo, **Actions → feat → Run workflow**.
+2. Elegir la rama (`feat/*`, `feature/*` o `fix/*`) y el destino: `dev` o `qa`.
+3. El pipeline compila con la configuración del destino (`desarrollo` o `calidad`) y publica:
+   - **Android:** Firebase App Distribution, grupo `dev-team` o `qa-team`. Nada va a Google Play ni a Kobiton.
+   - **iOS:** TestFlight, solo para testers internos. Nada va a Firebase ni a Kobiton.
+   - **React Native:** las dos cosas.
+
+| Regla | Detalle |
+|---|---|
+| Quién puede ejecutarlo | Un miembro de un equipo de la unidad dueña, operación o plataforma (`actor-validate`) |
+| Ramas | Solo `feat/*`, `feature/*` y `fix/*`. Desde otra rama, `shared-validation` falla |
+| Versión | La misma X.Y.Z que dev, con etiqueta `vX.Y.Z-feat.N` en el summary y en las notas de Firebase (incluyen la rama). No crea tags ni Releases |
+| Build number | El mismo número creciente de todos los pipelines: no choca con los builds de dev, qa ni prod |
+| Environments | `dev` y `qa` de las apps móviles aceptan las ramas `feat/*`, `feature/*` y `fix/*` (las agrega `github-repo-environments`). `release-approval` y `prod` no |
+| Qué no hace | No crea rc, no corre gates, E2E ni chaos, no hace sign-off ni llega a las tiendas |
+
+:::caution Los secretos de dev y qa quedan al alcance de las ramas feature
+Para firmar y leer la configuración, el build usa los environments `dev` y `qa`. Cualquier persona con push a una rama `feat/*` puede ejecutar código con esos secretos. Los de `prod` siguen protegidos.
+:::
+
+:::note El archivo tiene que estar en la rama
+GitHub ejecuta la versión de `workflow-feat.yml` de la rama elegida. Una rama creada antes de que el archivo llegue a la rama principal tiene que actualizarse desde ella.
+:::
 
 ## Reglas
 
@@ -90,16 +119,19 @@ Generada desde los orquestadores. *Inputs* es el total de inputs que acepta (los
 | `library-prod` | contents: read, actions: read, pull-requests: read, packages: write, id-token: write, attestations: write | — | 8 |
 | `library-qa` | contents: read, actions: read, pull-requests: read, packages: write, id-token: write, attestations: write | — | 6 |
 | `mobile-android-dev` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 6 |
+| `mobile-android-feat` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | `environment` | 7 |
 | `mobile-android-pr` | contents: write, actions: read, pull-requests: write, security-events: write | — | 5 |
 | `mobile-android-prod` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 12 |
 | `mobile-android-qa` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | kobiton-suite | 12 |
 | `mobile-android-rollback` | contents: read, actions: read, pull-requests: read, id-token: write | version, reason | 4 |
 | `mobile-ios-dev` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 7 |
+| `mobile-ios-feat` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | `environment` | 7 |
 | `mobile-ios-pr` | contents: read, actions: read, pull-requests: write, security-events: write | — | 7 |
 | `mobile-ios-prod` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 12 |
 | `mobile-ios-qa` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | kobiton-suite | 13 |
 | `mobile-ios-rollback` | contents: read, actions: read, pull-requests: read, id-token: write | version, reason | 4 |
 | `mobile-react-native-dev` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 10 |
+| `mobile-react-native-feat` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | `environment` | 10 |
 | `mobile-react-native-pr` | contents: read, actions: read, pull-requests: write, security-events: write | — | 5 |
 | `mobile-react-native-prod` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 16 |
 | `mobile-react-native-qa` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | kobiton-suite | 15 |
