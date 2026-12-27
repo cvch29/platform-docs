@@ -50,7 +50,7 @@ Revisión completa de diciembre de 2026 sobre los 286 workflows de todos los rep
 | `shared/resolve/environment`, `runner-groups`, `vault-prefix` | En steps comentados de `shared-validation` |
 | `security/image-verify` | Verificación de firma antes de promover |
 | `domains/backend-ms/db-migration` | Migraciones Flyway / Liquibase |
-| `domains/mobile/firebase-test-lab` | Pruebas en Firebase Test Lab |
+| `domains/mobile/{android,ios}/package/firebase-test-lab` | Pruebas en Firebase Test Lab |
 
 ## Cómo repetirla
 

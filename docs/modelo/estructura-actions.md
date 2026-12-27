@@ -25,7 +25,7 @@ sidebar_class_name: badge-new
 | `self-service/` | Operaciones que piden los equipos en `platform-selfservice` | Repos, equipos, accesos, identidades, AKS, Functions, GitOps, reportes |
 | `domains/<dominio>/<stack>/` | Lo específico de una tecnología | Build, pruebas, empaquetado y distribución de cada stack |
 
-`domains/` replica los dominios de las custom properties: `backend-ms/{java,nodejs,golang}`, `backend-fun/{python,azure-functions}`, `backend-api`, `library`, `mobile/{android,ios,react-native,distribute}`.
+`domains/` replica los dominios de las custom properties: `backend-ms/{java,nodejs,golang}`, `backend-fun/{python,azure-functions}`, `backend-api`, `library`, `mobile/{android,ios,react-native}/{config,package,distribute}` (cada plataforma con todas sus actions, agrupadas por fase: preparar, empaquetar y distribuir; react-native no tiene `distribute/` porque el binario lo hacen android e ios).
 
 El bloque ③ de la [arquitectura general](pathname:///img/diagramas/1-arquitectura-general.png) muestra estas carpetas con sus actions principales.
 
@@ -88,4 +88,4 @@ Cada carpeta con actions TypeScript está declarada en `pnpm-workspace.yaml`, y 
 | `shared/hadolint-config` | `security/hadolint-config` |
 | `shared/repo-branching`, `platform-engineering/image-promote`, `shared/azure-keyvault-secrets` | Eliminadas (sin uso) |
 
-Sin uso pero conservadas: `platform-engineering/port-report` (referencia de Port), `testing-automation/e2e-mocks` (E2E con mocks, comentado temporalmente), `shared/resolve/*`, `security/image-verify`, `domains/backend-ms/db-migration` y `domains/mobile/firebase-test-lab`.
+Sin uso pero conservadas: `platform-engineering/port-report` (referencia de Port), `testing-automation/e2e-mocks` (E2E con mocks, comentado temporalmente), `shared/resolve/*`, `security/image-verify`, `domains/backend-ms/db-migration` y `domains/mobile/{android,ios}/package/firebase-test-lab`.
