@@ -12,7 +12,7 @@ sidebar_position: 6
 - La inclusión la eligen los admins de la organización o del enterprise: por API (`POST /orgs/{org}/actions/oidc/customization/properties/repo`) o desde la página de configuración de OIDC en los settings de Actions. **Solo esa página está en public preview**; la API no.
 - El **subject** se puede personalizar con una plantilla de claims (`include_claim_keys`) a nivel organización o repo, usando el nombre completo de la claim. Ejemplo de la documentación: `"include_claim_keys": ["repo_property_workspace_id"]` produce `"sub": "repo_property_workspace_id:ws-abc123"`.
 - No está documentado en qué planes está disponible (la documentación habla de admins de organización y enterprise). Confirmarlo en la prueba.
-- Las custom properties de la organización ya existen: `tribu`, `squad` (texto), `dominio`, `stack`, `branching` (listas cerradas), **editables solo por la organización** (`github-org-custom-properties`). Esto importa: si un equipo pudiera cambiar su propia `tribu`, podría obtener acceso de otra tribu.
+- Las custom properties de la organización ya existen: `equipo`, `proyecto` (texto), `unidad`, `dominio`, `stack`, `branching` (listas cerradas), **editables solo por la organización** (`github-org-custom-properties`). Esto importa: si un equipo pudiera cambiar su propia `tribu`, podría obtener acceso de otra tribu.
 
 **Entra ID**
 
