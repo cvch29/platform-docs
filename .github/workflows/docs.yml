@@ -36,14 +36,20 @@ jobs:
       - name: Install
         run: npm ci --no-audit --no-fund
 
+      # - name: App token
+      #   id: app-token
+      #   uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      #   with:
+      #     client-id: ${{ vars.PLATFORM_APP_CLIENT_ID }}
+      #     private-key: ${{ secrets.PLATFORM_APP_PRIVATE_KEY }}
+      #     owner: ${{ github.repository_owner }}
+      #     permission-contents: read
+
       - name: App token
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.PLATFORM_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PLATFORM_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          permission-contents: read
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: echo "token=$GH_TOKEN" >> "$GITHUB_OUTPUT"
 
       - name: Tool versions
         env:
