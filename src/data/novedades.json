@@ -1,7 +1,37 @@
 [
   {
+    "fecha": "27-12-2026",
+    "titulo": "Modelo de propiedad: unidad, equipo y proyecto",
+    "texto": "Tribus de negocio y el CoE de Ingeniería como unidades, con equipos por rol, catálogo unidades.json y ejemplos de cada caso.",
+    "to": "/modelo/propiedad"
+  },
+  {
+    "fecha": "27-12-2026",
+    "titulo": "Alta de punta a punta",
+    "texto": "Desde la unidad y sus teams hasta el primer pipeline: repo, custom properties, identidad de Azure y subject OIDC.",
+    "to": "/modelo/alta"
+  },
+  {
+    "fecha": "27-12-2026",
+    "titulo": "Workflows de las apps y permisos",
+    "texto": "Los cinco workflows de cada app, la plantilla y la tabla de permisos exactos por orquestador.",
+    "to": "/modelo/workflows-apps"
+  },
+  {
+    "fecha": "27-12-2026",
+    "titulo": "Nueva estructura de platform-actions",
+    "texto": "Actions agrupadas en iac, delivery, release, change-management y observability; guía para decidir dónde va una nueva.",
+    "to": "/modelo/estructura-actions"
+  },
+  {
+    "fecha": "27-12-2026",
+    "titulo": "Migración a unidad y equipo",
+    "texto": "Runbook paso a paso para pasar de tribu/squad a unidad/equipo sin cortar los pipelines.",
+    "to": "/modelo/migracion"
+  },
+  {
     "fecha": "24-12-2026",
-    "titulo": "Identidades por tribu, squad y dominio",
+    "titulo": "Identidades por unidad, equipo y dominio",
     "texto": "Login a Azure elegido por las custom properties del repo, Key Vault por tribu y alta on demand con el workflow github-identity.",
     "to": "/seguridad/identidades-por-tribu"
   },

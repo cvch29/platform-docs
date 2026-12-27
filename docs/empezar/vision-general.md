@@ -63,3 +63,9 @@ TBD: `workflow-dev.yml` en merge a `main`, `workflow-qa.yml` en `release/X.Y.Z` 
 GitFlow: `workflow-dev.yml` en merge a `develop`, `workflow-qa.yml` en `release/*`/`hotfix/*` (qa → gates → sign-off de QA → tag `vX.Y.Z`), `workflow-prod.yml` manual con ese tag tras PR `release → main` (+ back-merge a `develop`), `workflow-rollback.yml`.
 Librerías: igual que TBD; `workflow-prod.yml` publica `X.Y.Z` en GitHub Packages.
 
+## Más detalle
+
+- [Propiedad: unidades, equipos y proyectos](/modelo/propiedad)
+- [Custom properties del repo](/modelo/custom-properties)
+- [Workflows de las apps y permisos](/modelo/workflows-apps)
+- [Estructura de platform-actions](/modelo/estructura-actions)

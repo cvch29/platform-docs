@@ -7,13 +7,17 @@ sidebar_class_name: badge-new
 
 Los pipelines de las aplicaciones entran a Azure con una identidad por **unidad + equipo + dominio + ambiente** (y por stack en los dominios que lo separan, como `mobile`). La eligen las custom properties del repo, no un secret por repo: una federated credential por stack cubre todos los repos con la misma combinación.
 
+:::tip Modelo de propiedad
+Qué es una unidad, un equipo y un proyecto, y cómo se dan de alta de punta a punta: [Propiedad](/modelo/propiedad) y [Alta de una unidad, equipo y repo](/modelo/alta).
+:::
+
 ## Modelo
 
 | Pieza | Valor |
 |---|---|
 | Identidad | `id-gh-<unidad>-<equipo>-<dominio>[-<stack>]-<env>` en `rg-tribus-<env>`. El stack va en el nombre solo en los dominios con una identidad por stack (`mobile`: `id-gh-canales-squad-test-mobile-android-dev`) |
 | Subject | `repository_owner_id:<org>:repo_property_unidad:<unidad>:repo_property_equipo:<equipo>:repo_property_dominio:<dominio>:repo_property_stack:<stack>:environment:<env>` |
-| Key Vault | `kv-<codigo de la unidad>-<código>-<env>` (`prd` en prod), uno por unidad, dominio y ambiente, con private endpoint. `codigo` sale de `catalog/unidades.json` (ej. `cdig`, `ctra`, `coe`) y el código del dominio de `catalog/dominios.json`: `key_vault` del dominio (`ms`, `api`, `fun`) o, en los dominios con `key_vault_por_stack`, el del stack (`mobile`: `android`, `ios`, `rn`). Ej. `kv-canales-android-dev` |
+| Key Vault | `kv-<codigo de la unidad>-<código>-<env>` (`prd` en prod), uno por unidad, dominio y ambiente, con private endpoint. `codigo` sale de `catalog/unidades.json` (ej. `cdig`, `ctra`, `coe`) y el código del dominio de `catalog/dominios.json`: `key_vault` del dominio (`ms`, `api`, `fun`) o, en los dominios con `key_vault_por_stack`, el del stack (`mobile`: `android`, `ios`, `rn`). Ej. `kv-cdig-android-dev` |
 | Permisos | los del dominio en `catalog/dominios.json`; `key-vault-secrets` apunta al Key Vault de la unidad y su dominio |
 | Client ID | variable de organización `AZURE_GH_IDENTITIES`, clave `<unidad>/<equipo>/<dominio>/<stack>/<env>` (una por cada stack que cubre la identidad) |
 

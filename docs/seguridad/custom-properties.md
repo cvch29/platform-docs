@@ -4,6 +4,10 @@ sidebar_label: "Custom properties"
 sidebar_position: 6
 ---
 
+:::info Referencia actual
+Esta página documenta la investigación y la prueba de OIDC con custom properties. La lista vigente de propiedades (`unidad`, `equipo`, `proyecto`, `dominio`, `stack`, `branching`, `sonar_quality_gate`) y sus claims está en [Custom properties del repo](/modelo/custom-properties).
+:::
+
 ## Qué ofrece hoy cada lado
 
 **GitHub**

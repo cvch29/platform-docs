@@ -1,0 +1,12 @@
+{
+  "label": "Modelo de plataforma",
+  "position": 3.5,
+  "className": "icon-start badge-new",
+  "collapsed": true,
+  "link": {
+    "type": "generated-index",
+    "title": "Modelo de plataforma",
+    "description": "Quién es dueño de cada repo (unidad, equipo, proyecto), qué custom properties lleva, cómo se elige su pipeline e identidad, cómo están organizadas las actions y cómo se escriben los workflows de las apps.",
+    "slug": "/modelo"
+  }
+}
