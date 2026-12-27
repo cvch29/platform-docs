@@ -28,12 +28,12 @@ Qué cambia según las properties que se usen:
 |---|---|---|---|
 | `tribu` | tribu × environment | Toda la tribu comparte acceso | Pocas |
 | `tribu` + `squad` | squad × environment | Cada squad, solo lo suyo | Una por squad: con muchos squads vuelve el límite de 20 por identidad, salvo que cada squad tenga su identidad |
-| `tribu` + `family` (o `stack`) | tribu × familia × environment | Ej. separar `mobile` de `backend` dentro de una tribu | Intermedio |
+| `tribu` + `dominio` (o `stack`) | tribu × dominio × environment | Ej. separar `mobile` de `backend` dentro de una tribu | Intermedio |
 
 Cuidados:
 
 - **El orden de `include_claim_keys` es el orden del `sub`**. Cambiarlo cambia el `sub` y rompe las credenciales.
-- **Texto libre vs. lista cerrada**: `tribu` y `squad` son de texto libre; un error de tipeo (`Canales`, `canales `) produce otro `sub` y el login falla. `family`, `stack` y `branching` son listas cerradas y no tienen ese riesgo. Si se usa `squad` en el `sub`, conviene convertirla en lista cerrada o validarla en el self-service.
+- **Texto libre vs. lista cerrada**: `tribu` y `squad` son de texto libre; un error de tipeo (`Canales`, `canales `) produce otro `sub` y el login falla. `dominio`, `stack` y `branching` son listas cerradas y no tienen ese riesgo. Si se usa `squad` en el `sub`, conviene convertirla en lista cerrada o validarla en el self-service.
 - **Repo sin valor**: no está documentado qué pasa con el `sub` si el repo no tiene valor en una property incluida (si la clave se omite o queda vacía). Probarlo antes de adoptarlo: un repo sin `squad` podría coincidir con otra credencial o con ninguna.
 - **Quién edita las properties**: todas las que formen parte del `sub` deben ser editables solo por la organización.
 - **Longitud**: cada property y `job_workflow_ref` alargan el `sub`. Las federated credentials de Entra tienen un límite de longitud del subject: comprobarlo con la combinación final.

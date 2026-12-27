@@ -13,20 +13,20 @@ Pasos para dejar la plataforma operativa en una organización nueva: placeholder
 
 | Tipo | Nombre | Familias |
 |---|---|---|
-| vars | `SONAR_HOST_URL` (https; `SONAR_ALLOW_HTTP=true` acepta http de forma temporal, con warning en cada análisis), `PLATFORM_APP_CLIENT_ID`, `PORT_ENABLED`, `PLATFORM_CHARTS_REF`, `PLATFORM_TESTING_REF`, `PLATFORM_CHAOS_REF` | todas |
+| vars | `SONAR_HOST_URL` (https; `SONAR_ALLOW_HTTP=true` acepta http de forma temporal, con warning en cada análisis), `PLATFORM_APP_CLIENT_ID`, `PLATFORM_CHARTS_REF`, `PLATFORM_TESTING_REF`, `PLATFORM_CHAOS_REF` | todas |
 | vars | `RUNNER_LINUX` (default `ubuntu-24.04`), `PLATFORM_ADMIN_TEAM` (default `devsecops-glb`), `PLATFORM_OPERATOR_TEAM` (default `operator-glb`), `PIPELINE_TRUSTED_BOTS` (default `renovate[bot],dependabot[bot]`) | todas |
 | vars | `ARTIFACT_PROVIDER` (`nexus` \| `jfrog` \| `azure-artifacts`; vacía = repos públicos), `ARTIFACT_URL` (https; `ARTIFACT_ALLOW_HTTP=true` acepta http de forma temporal en Nexus y JFrog, con warning), `ARTIFACT_REPOSITORY` (repositorio o feed, acepta `{type}`; cada workflow pasa su `technology`) | builds, quality y security de backend, librerías y mobile |
 | vars | `ARTIFACT_PUBLISH_REPOSITORY` (Maven hosted de las librerías Android, ej. `maven-releases`), `ARTIFACT_RAW_REPOSITORY` (raw hosted de los XCFramework iOS, ej. `ios-binaries`), `IOS_SPECS_REPOSITORY` (repo de Specs de CocoaPods; default `platform-ios-specs`) | librerías android · ios |
 | secrets | `ARTIFACT_USERNAME`, `ARTIFACT_PASSWORD` (Azure Artifacts: PAT con Packaging Read). También pueden venir de `secrets-hv` / `secrets-kv` con esos nombres de variable | ídem |
-| vars | `ACR_LOGIN_SERVER`, `ACR_LOGIN_SERVER_PROD` (vacía = el mismo ACR), `AKS_RESOURCE_GROUP_{DEV,QA,PROD}`, `AKS_CLUSTER_NAME_{DEV,QA,PROD}` | backend-ms |
+| vars | `ACR_LOGIN_SERVER`, `ACR_LOGIN_SERVER_PROD` (vacía = el mismo ACR), `AKS_RESOURCE_GROUP_{DEV,QA,PROD}`, `AKS_CLUSTER_NAME_{DEV,QA,PROD}` (en la org = AKS por defecto; un microservicio que despliega en otro AKS define las suyas en el repo, que tienen prioridad) | backend-ms |
 | vars | `FUNC_RESOURCE_GROUP_{DEV,QA,PROD}`, `APIM_RESOURCE_GROUP`, `APIM_NAME_PREFIX` | backend-fun / APIs |
 | vars | `GCP_WIF_PROVIDER`, `GCP_FIREBASE_SERVICE_ACCOUNT` (roles App Distribution Admin y, si la app incluye Crashlytics, Firebase Crashlytics Admin), `MACOS_RUNNER` | mobile |
 | vars | `DYNATRACE_URL`; iOS: `DYNATRACE_DSSCLIENT_URL` + `DYNATRACE_DSSCLIENT_SHA256` (DTXDssClient en el repositorio interno) | mobile (si la app define `DYNATRACE_APP_ID`) |
 | vars (repo de la app) | `DYNATRACE_APP_ID`, `FIREBASE_APP_ID_ANDROID`, `FIREBASE_APP_ID_IOS`: identificadores propios de cada app; sin `DYNATRACE_APP_ID` no se suben símbolos a Dynatrace | mobile |
-| secrets | `SONAR_TOKEN`, `PLATFORM_APP_PRIVATE_KEY`, `PORT_CLIENT_ID`, `PORT_CLIENT_SECRET` | todas |
+| secrets | `SONAR_TOKEN`, `PLATFORM_APP_PRIVATE_KEY` | todas |
 | secrets | `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID_NONPROD`, `AZURE_CLIENT_ID_{CI,DEV,QA}` | backend-ms / backend-fun |
 | secrets | `AZURE_CLIENT_ID_CI_PROD` (AcrPush en el ACR de prod), `AZURE_SUBSCRIPTION_ID_PROD` | backend-ms (build en prod) |
-| secrets | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON` | android / RN |
+| secrets | `PLAY_SERVICE_ACCOUNT_JSON` (el keystore y sus passwords van en los secretos de plataforma) | android / RN |
 | secrets | `IOS_DIST_CERT_P12_BASE64`, `IOS_DIST_CERT_PASSWORD`, `IOS_ADHOC_PROFILE_BASE64`, `IOS_APPSTORE_PROFILE_BASE64`, `APPSTORE_API_KEY_ID`, `APPSTORE_API_ISSUER_ID`, `APPSTORE_API_KEY_P8_BASE64` | ios / RN |
 | secrets | `KOBITON_USERNAME`, `KOBITON_API_KEY` | mobile (subida en dev/qa y E2E) |
 | secrets | `DYNATRACE_API_TOKEN` (scope `DssFileManagement`) | mobile (si la app define `DYNATRACE_APP_ID`) |

@@ -5,21 +5,21 @@ sidebar_position: 7
 sidebar_class_name: badge-new
 ---
 
-Los pipelines de las aplicaciones entran a Azure con una identidad por **tribu + squad + dominio + ambiente**. La eligen las custom properties del repo, no un secret por repo: una sola federated credential cubre todos los repos con la misma combinación.
+Los pipelines de las aplicaciones entran a Azure con una identidad por **tribu + squad + dominio + ambiente** (y por stack en los dominios que lo separan, como `mobile`). La eligen las custom properties del repo, no un secret por repo: una federated credential por stack cubre todos los repos con la misma combinación.
 
 ## Modelo
 
 | Pieza | Valor |
 |---|---|
-| Identidad | `id-gh-<tribu>-<squad>-<dominio>-<env>` en `rg-tribus-<env>` |
-| Subject | `repository_owner_id:<org>:repo_property_tribu:<tribu>:repo_property_squad:<squad>:repo_property_dominio:<dominio>:environment:<env>` |
-| Key Vault | `kv-ncd-<tribu>-<env>` (`prd` en prod), uno por tribu y ambiente, con private endpoint |
-| Permisos | los del dominio en `catalog/dominios.json`; `key-vault-secrets` apunta al Key Vault de la tribu |
-| Client ID | variable de organización `AZURE_GH_IDENTITIES`, clave `<tribu>/<squad>/<dominio>/<env>` |
+| Identidad | `id-gh-<tribu>-<squad>-<dominio>[-<stack>]-<env>` en `rg-tribus-<env>`. El stack va en el nombre solo en los dominios con una identidad por stack (`mobile`: `id-gh-canales-squad-test-mobile-android-dev`) |
+| Subject | `repository_owner_id:<org>:repo_property_tribu:<tribu>:repo_property_squad:<squad>:repo_property_dominio:<dominio>:repo_property_stack:<stack>:environment:<env>` |
+| Key Vault | `kv-<tribu>-<código>-<env>` (`prd` en prod), uno por tribu, dominio y ambiente, con private endpoint. El código sale de `catalog/dominios.json`: `key_vault` del dominio (`ms`, `api`, `fun`) o, en los dominios con `key_vault_por_stack`, el del stack (`mobile`: `android`, `ios`, `rn`). Ej. `kv-canales-android-dev` |
+| Permisos | los del dominio en `catalog/dominios.json`; `key-vault-secrets` apunta al Key Vault de la tribu y su dominio |
+| Client ID | variable de organización `AZURE_GH_IDENTITIES`, clave `<tribu>/<squad>/<dominio>/<stack>/<env>` (una por cada stack que cubre la identidad) |
 
 | Dominio | Permisos |
 |---|---|
-| `mobile-android`, `mobile-ios` | Key Vault Secrets User sobre el Key Vault de la tribu |
+| `mobile` (una identidad por stack: `android`, `ios`, `react-native`) | Key Vault Secrets User sobre el Key Vault de la tribu y su stack |
 | `backend-ms` | Key Vault Secrets User, AcrPush, AKS Cluster User |
 | `backend-api` | Key Vault Secrets User, API Management Service Contributor |
 | `backend-fun` | Key Vault Secrets User, Website Contributor sobre las Function Apps |
@@ -30,7 +30,7 @@ Dentro de una tribu, todos sus squads y dominios ven los mismos secretos. La ide
 
 ## Requisito único en la organización
 
-Las custom properties `tribu`, `squad` y `dominio` tienen que estar habilitadas para el token OIDC en la configuración de Actions OIDC de la organización (lo hace un admin de la org, una sola vez). Sin eso, GitHub rechaza la plantilla del subject con *The following repository properties are not opted-in for OIDC token inclusion*. La API equivalente es `POST /orgs/{org}/actions/oidc/customization/properties/repo` con `{"custom_property_name": "<propiedad>"}` (permiso *Administration* de la organización).
+Las custom properties `tribu`, `squad`, `dominio` y `stack` tienen que estar habilitadas para el token OIDC en la configuración de Actions OIDC de la organización (lo hace un admin de la org, una sola vez). Sin eso, GitHub rechaza la plantilla del subject con *The following repository properties are not opted-in for OIDC token inclusion*. La API equivalente es `POST /orgs/{org}/actions/oidc/customization/properties/repo` con `{"custom_property_name": "<propiedad>"}` (permiso *Administration* de la organización).
 
 ## Pedir una identidad
 
@@ -40,7 +40,8 @@ En `platform-infrastructure`, **Actions → github-identity → Run workflow**:
 |---|---|
 | `tribu` | `canales` |
 | `squad` | `squad-test` |
-| `dominio` | `mobile-android` |
+| `dominio` | `mobile` |
+| `stack` | `android` (solo en dominios con una identidad por stack; vacío en los demás) |
 | `ambientes` | `dev` |
 | `accion` | `alta` |
 
@@ -71,7 +72,7 @@ Desde ese momento, las federated credentials con el subject por defecto (`repo:<
 
 Los workflows de build, deploy y empaquetado pasan `identities: ${{ vars.AZURE_GH_IDENTITIES }}` a `shared/azure-login` y `shared/platform-secrets-kv`:
 
-- `azure-login` pide el token OIDC, lee `repo_property_tribu`, `repo_property_squad`, `repo_property_dominio` y `environment` y busca esa clave en la variable.
+- `azure-login` pide el token OIDC, lee `repo_property_tribu`, `repo_property_squad`, `repo_property_dominio`, `repo_property_stack` y `environment` y busca esa clave en la variable.
 - Si la encuentra, hace login con esa identidad y entrega el Key Vault de la tribu; `load-secrets-kv` lee de ahí en vez del Key Vault de `secrets-kv/<tipo>.yml`.
 - Si el repo no tiene las propiedades o la combinación no está registrada, usa `AZURE_CLIENT_ID` como hasta ahora.
 
@@ -81,11 +82,11 @@ Los workflows de chaos y de pruebas de carga y regresión siguen con su identida
 
 | Regla | Por qué |
 |---|---|
-| Tribu en minúscula, sin guiones, máximo 13 caracteres | `kv-ncd-<tribu>-prd` no puede pasar de 24 caracteres |
+| Tribu en minúscula, sin guiones, máximo 9 caracteres | `kv-<tribu>-android-prd` no puede pasar de 24 caracteres |
 | No se da de baja la última identidad de una tribu en un ambiente | El Key Vault tiene `prevent_destroy` y la protección de purga reserva su nombre 90 días |
 | Tribus y squads nuevos: PR a `catalog/tribus.json` | El squad tiene que pertenecer a la tribu; las custom properties no lo garantizan |
 | Dominio nuevo: `catalog/dominios.json` y valores permitidos de la custom property | `workflows-self-service-github-org-custom-properties` agrega el valor sin quitar los existentes |
-| Solo los actores de la organización editan las custom properties | Quien cambia `tribu`, `squad` o `dominio` de un repo cambia sus accesos en Azure |
+| Solo los actores de la organización editan las custom properties | Quien cambia `tribu`, `squad`, `dominio` o `stack` de un repo cambia sus accesos en Azure |
 
 ## Pruebas del piloto
 
