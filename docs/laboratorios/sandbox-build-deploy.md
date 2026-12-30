@@ -216,7 +216,7 @@ deployer: helm
 traffic:
   provider: nginx              # el sandbox no tiene Istio
 rollout:
-  analysisEnabled: false       # el sandbox no tiene Prometheus: el análisis abortaría el canary
+  analysisEnabled: false       # el sandbox no tiene Dynatrace: sin análisis el canary avanza con sus pausas
 platform:
   registry: <acr>.azurecr.io   # la política Kyverno del clúster solo acepta este registry
 ```
@@ -274,9 +274,9 @@ Un **rerun** de la misma versión solo muestra `paso completo`: la plantilla del
 
 ### Verificación post-deploy
 
-Al terminar el deploy, el step **Deploy checks** (`delivery/deploy-checks`) revisa el servicio en el clúster y deja la tabla *Verificación post-deploy* en el resumen del job. Solo lee el clúster, nunca muestra valores de secretos y corre aunque el deploy haya fallado. En el primer despliegue del servicio en el sandbox, las tablas de pods y eventos se muestran expandidas.
+Al terminar el deploy, el step **Deploy checks** (`delivery/deploy-checks`) revisa el servicio en el clúster. En el resumen del job deja solo la tabla *Pods*, con el rol de cada pod. El resultado de cada verificación queda en el log del step (una línea por verificación) y las fallas y advertencias también como anotaciones del run. Solo lee el clúster, nunca muestra valores de secretos y corre aunque el deploy haya fallado.
 
-Resultado esperado para `ms-products-tbd` en el sandbox (ejemplo):
+Resultado esperado en el log para `ms-products-tbd` en el sandbox (ejemplo):
 
 | Verificación | Estado | Detalle |
 |---|---|---|
@@ -294,7 +294,7 @@ Resultado esperado para `ms-products-tbd` en el sandbox (ejemplo):
 
 Cómo leerla:
 
-- **❌ Falla** hace fallar el job y se salta el smoke test. **⚠️ Revisar** solo deja una anotación en el run.
+- **`fail`** (❌ en la tabla de abajo) hace fallar el job, se salta el smoke test y queda como anotación de error. **`warn`** (⚠️) solo deja una anotación de advertencia.
 - **Rol de cada pod**, en la tabla *Pods*: **canary** (revisión nueva mientras el canary avanza), *estable* (la que recibe el tráfico) o *anterior (bajando)* (revisión vieja que Argo Rollouts todavía no eliminó). Los conteos de réplicas y la distribución por nodo solo consideran la revisión actual.
 - **Ingress canary con nombre repetido:** Argo Rollouts lo nombra `<rollout>-<ingress>-canary` y no se puede cambiar. Es esperado.
 - **Eventos de startup probe:** son normales mientras la app arranca. Si salen muchos, sube `health.startupProbe.initialDelaySeconds` en `helm/values-dev.yml`.

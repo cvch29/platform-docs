@@ -142,7 +142,7 @@ Limitaciones:
 ### kube-prometheus-stack
 
 - Helm **no actualiza CRDs**. En cada major, aplica antes los CRDs del prometheus-operator nuevo (sección *Upgrading Chart* del README del chart).
-- El análisis canary de las apps consulta este Prometheus: si queda caído, los análisis dan sin datos (y pasan).
+- Hoy está deshabilitado (`gitops/values.yaml`): el análisis canary de las apps usa Dynatrace. Si se vuelve a activar, el análisis solo lo consulta si se restauran las métricas comentadas del chart.
 
 ### Kyverno y kyverno-policies
 

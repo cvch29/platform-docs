@@ -65,13 +65,11 @@ Obligatorios (salvo `prefix`) si el servicio usa `secrets`. Van siempre en el `v
 
 | Clave | Por defecto |
 |---|---|
-| `analysis.prometheusAddress` | `http://kube-prometheus-stack-prometheus.monitoring.svc:9090` |
-| `analysis.successRate` | `"0.99"` |
 | `analysis.latencyP95Ms` | `500` |
 | `analysis.interval` | `1m` |
 | `analysis.count` | `5` |
 | `analysis.failureLimit` | `1` |
-| `analysis.dynatrace.enabled` | `false` |
+| `analysis.dynatrace.enabled` | `false` (sin Dynatrace no hay AnalysisTemplate) |
 | `analysis.dynatrace.url` | `""` (https obligatorio si se activa) |
 | `analysis.dynatrace.secretName` | `dynatrace-api` (clave `token`) |
 | `analysis.dynatrace.entitySelector` | `type(SERVICE),tag("service:<servicio>")` |

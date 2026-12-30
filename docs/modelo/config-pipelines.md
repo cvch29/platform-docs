@@ -45,7 +45,7 @@ flowchart LR
 |---|---|---|
 | *Checkout platform config* | Solo con `hv` | Baja `platform-workflows` en `.platform-config`, solo la carpeta `secrets-hv`, en la rama de `PLATFORM_CONFIG_REF` (por defecto `main`) y sin dejar credenciales |
 | *Platform secrets · HashiCorp Vault* | Solo con `hv` | Resuelve las [capas](#capas) del tipo y la app, hace login AppRole en Vault, exporta los secretos enmascarados (entre ellos el service principal) y revoca el token |
-| *Platform secrets · Key Vault* | Solo con `kv`, en los workflows de regresión, performance y chaos (`testing-backend-*`, `chaos-backend-ms`), igual que en el deploy | Login OIDC y carga de los secretos de `secrets-kv` del tipo y la app. En ese caso el checkout también baja `secrets-kv` |
+| *Platform secrets · Key Vault* | Solo con `kv`, en todos los workflows de la tabla de abajo | Login OIDC y carga de los secretos de `secrets-kv` del tipo y la app. En ese caso el checkout también baja `secrets-kv` |
 | *Clean platform config* | Siempre, con `hv` o `kv` | Borra `.platform-config`, aunque un step anterior haya fallado |
 | *Azure login* | Siempre | Con `hv`, login con el service principal del entorno. Con `kv` o `none`, login OIDC con `client-id` o la identidad de `AZURE_GH_IDENTITIES` |
 

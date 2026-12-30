@@ -57,7 +57,7 @@ Pasos para dejar la plataforma operativa en una organización nueva: placeholder
 
 ## Mirror Nexus y GitHub Packages
 
-Nexus es el mirror de todo lo externo: con `ARTIFACT_PROVIDER=nexus`, Maven, Gradle, npm, pip y Go resuelven por Nexus (`ARTIFACT_REPOSITORY`, ej. `{type}-group`) y `setup-artifact-registry` quita del repo cualquier otro repositorio. Los paquetes internos publicados en GitHub Packages **no pasan por Nexus**: se descargan directo de GitHub con `setup-github-packages`, que va después de `setup-artifact-registry` y se suma a lo que dejó, cuando existe el secret de organización `GH_PACKAGES_TOKEN`:
+Nexus es el mirror de todo lo externo: con `ARTIFACT_PROVIDER=nexus`, Maven, Gradle, npm, pip y Go resuelven por Nexus (`ARTIFACT_REPOSITORY`, ej. `{type}-group`) y el step previo `clean-dependency-config` quita del repo cualquier otro repositorio (también con `provider: none`). Los paquetes internos publicados en GitHub Packages **no pasan por Nexus**: se descargan directo de GitHub con `setup-github-packages`, que va después de `setup-artifact-registry` y se suma a lo que dejó, cuando existe el secret de organización `GH_PACKAGES_TOKEN`:
 
 | Ecosistema | Configuración que agrega `setup-github-packages` |
 |---|---|

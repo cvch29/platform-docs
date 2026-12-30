@@ -80,6 +80,36 @@ Para firmar y leer la configuración, el build usa los environments `dev` y `qa`
 GitHub ejecuta la versión de `workflow-feat.yml` de la rama elegida. Una rama creada antes de que el archivo llegue a la rama principal tiene que actualizarse desde ella.
 :::
 
+## Build de microservicios
+
+`backend-ms-aks-build` y `backend-ms-ocp-build` tienen un solo job `build` con los mismos steps. La diferencia: el de AKS también valida los values GitOps de `platform-gitops-aks` y corre en `sonar-01`; el de OCP corre en el runner del input `runner`.
+
+| Step | Cuándo corre | Qué hace |
+|---|---|---|
+| *Validate pre-build* | Siempre | Revisa los inputs |
+| *Check build task* | Siempre | Permite o rechaza el build según la allowlist de DevSecOps: stack, ambiente, vertical y repo (`shared/build-task`) |
+| *Checkout app* | Siempre | Baja el código del servicio |
+| *Checkout platform config* | Si hay `app-config` | Baja `platform-workflows` (`env-vars`, `secrets-hv`, `secrets-kv`) en `.platform-config` |
+| *Platform config* | Siempre | Carga las variables de `env-vars` por [capas](./config-pipelines.md#capas) |
+| *Platform secrets · HashiCorp Vault* / *Key Vault* | Según `SECRETS_PROVIDER` (`hv` o `kv`) | Carga los secretos de la app. Con `hv`, también el service principal que usa el login |
+| *Clean platform config* | Si hay `app-config`, aunque algo falle | Borra `.platform-config` |
+| *Artifact registry* · *GitHub Packages* | Siempre | Configuran Maven con el registro de artefactos corporativo y GitHub Packages para las librerías internas |
+| *Build* | Siempre | Compila y prueba (`domains/backend-ms/build`) y deja el artefacto en `dist` |
+| *Upload build artifact* | Si el build dejó artefacto | Lo sube como artifact del run |
+| *Checkout charts* · *Checkout GitOps* | Siempre (GitOps solo en AKS) | Bajan `platform-charts` y `platform-gitops-aks` para validar los values |
+| *Helm checks* | Siempre | `helm-validate`: `helm lint --strict` y render por ambiente con las tres capas de values, más las políticas Kyverno de la plataforma |
+| *Clean image context* | Siempre | Borra los checkouts de charts, GitOps y los manifiestos renderizados, para que no entren a la imagen |
+| *Azure login* | Si `publish` | `platform-azure-login`: con `hv`, usa el service principal que ya cargó el step de Vault (no vuelve a leer Vault). Con `kv` o `none`, OIDC |
+| *Build and push image* | Siempre | `container-build`: construye la imagen y, si `publish`, la sube al ACR del ambiente (`ACR_LOGIN_SERVER`, o `ACR_LOGIN_SERVER_PROD` en prod) |
+| *SBOM and sign* | Si `publish` | Genera el SBOM (SPDX) con Syft, firma la imagen con Cosign keyless y adjunta el SBOM. Kyverno verifica la firma al admitir el pod |
+
+Con `publish: false` (el valor por defecto del input), *Build and push image* solo construye la imagen para validar el Dockerfile: no hay login ni push.
+
+:::info Cambios del 30-12-2026
+- El step *Build image* se llama ahora **Build and push image**, en los builds de AKS y OCP. Si un ruleset, un check requerido o un script busca el step por nombre, actualízalo.
+- *Azure login* ya no recibe `environment`. Con `hv` usa el service principal que dejó *Platform secrets · HashiCorp Vault* en el mismo job. Ver [Login con Vault en los workflows](./config-pipelines.md#login-con-vault-en-los-workflows).
+:::
+
 ## Reglas
 
 - **Sin inputs nuevos en las apps.** Lo que se puede deducir del contexto (nombre del repo, custom properties, variables) lo deduce la plataforma. Un input nuevo obliga a tocar todos los repos.

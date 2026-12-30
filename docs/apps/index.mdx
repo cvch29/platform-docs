@@ -75,13 +75,13 @@ rollout:
 
 Resultado en dev: `analysisEnabled: false`, porque la capa 3 gana, y los `steps` del servicio se mantienen, porque `rollout` es un mapa y se combina clave por clave.
 
-GitOps solo sobrescribe claves del servicio cuando el clúster lo exige. Por ejemplo, `analysisEnabled: false` en un clúster sin Prometheus ni Dynatrace, o `traffic.provider: nginx` en un AKS sin Istio. Lo que decide el servicio para todo un ambiente va en `values-<env>.yml`: si lo pones en GitOps, el equipo no lo ve en su repo y no viaja con la versión.
+GitOps solo sobrescribe claves del servicio cuando el clúster lo exige. Por ejemplo, `analysisEnabled: false` en un clúster sin Dynatrace, o `traffic.provider: nginx` en un AKS sin Istio. Lo que decide el servicio para todo un ambiente va en `values-<env>.yml`: si lo pones en GitOps, el equipo no lo ve en su repo y no viaja con la versión.
 
 ## Qué define cada quién
 
 | Bloque | Servicio | Pipeline | DevSecOps |
 |---|---|---|---|
-| `service`, `health`, `traffic.provider`, `rollout` | Sí | — | Solo si el clúster lo exige (p. ej. `rollout.analysisEnabled: false` sin Prometheus) |
+| `service`, `health`, `traffic.provider`, `rollout` | Sí | — | Solo si el clúster lo exige (p. ej. `rollout.analysisEnabled: false` sin Dynatrace) |
 | `resources`, `config`, `secrets`, `ingress` | Sí, por ambiente | — | — |
 | `image.tag` | — | Sí, en cada despliegue | — |
 | `platform.*` | — | — | Sí, por ambiente |

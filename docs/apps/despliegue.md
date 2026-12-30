@@ -42,11 +42,11 @@ sequenceDiagram
   autonumber
   participant P as Pipeline
   participant R as Argo Rollouts
-  participant A as Análisis (Prometheus)
+  participant A as Análisis (Dynatrace)
   P->>R: image.tag nuevo (GitOps)
   R->>R: setWeight 20
   R->>A: inicia análisis (desde el paso 1)
-  A-->>R: éxito ≥ 99 % y p95 ≤ 500 ms
+  A-->>R: errores ≤ 1 % y p95 ≤ 500 ms
   R->>R: pause 2m · setWeight 50 · pause 2m
   alt análisis OK
     R->>R: 100 % a la versión nueva
@@ -77,19 +77,34 @@ rollout:
 
 ## Análisis automático
 
-Con canary (con tráfico) o blue-green, el chart crea un AnalysisTemplate `<servicio>-slo` con dos métricas de Prometheus, medidas solo sobre la versión nueva:
+Con canary (con tráfico) o blue-green y Dynatrace activado (`platform.analysis.dynatrace.enabled: true`), el chart crea un AnalysisTemplate `<servicio>-slo` con dos métricas de la API de Dynatrace (`/api/v2/metrics/query`, últimos 5 minutos):
 
-| Métrica | Condición de éxito | Parámetro (`platform.analysis`) | Por defecto |
-|---|---|---|---|
-| Tasa de éxito (respuestas no 5xx) | `≥ successRate` | `successRate` | `0.99` |
-| Latencia p95 | `≤ latencyP95Ms` | `latencyP95Ms` | `500` ms |
-| Errores en Dynatrace (opcional) | `≤ maxErrorRatePercent` | `dynatrace.*` | Desactivado |
+| Métrica | Métrica de Dynatrace | Condición de éxito | Parámetro (`platform.analysis`) | Por defecto |
+|---|---|---|---|---|
+| Tasa de errores del servidor | `builtin:service.errors.server.rate` | `≤ maxErrorRatePercent` | `dynatrace.maxErrorRatePercent` | `1` % |
+| Latencia p95 | `builtin:service.response.time:percentile(95)` | `≤ latencyP95Ms` | `latencyP95Ms` | `500` ms |
 
 Cada métrica se mide `count` veces (5) cada `interval` (1m). Con más de `failureLimit` (1) mediciones fallidas, el despliegue se aborta.
 
+Requisitos, que los define DevSecOps:
+
+- `platform.analysis.dynatrace.url`: URL https del tenant, por ambiente en `platform-gitops-aks/envs/<env>/_platform.yml`. Sin URL, el chart falla con *platform.analysis.dynatrace.url es obligatorio*.
+- Secret `dynatrace-api` en el namespace del servicio, con la clave `token` (scope `metrics.read`).
+- El servicio debe estar etiquetado en Dynatrace como `service:<servicio>`, o hay que definir `dynatrace.entitySelector`.
+
+**Sin Dynatrace activado no se crea el AnalysisTemplate**: el canary avanza solo con sus pausas y el blue-green promueve sin análisis. Es el comportamiento por defecto del chart 1.11.0.
+
+:::note Las métricas son del servicio completo
+
+Dynatrace mide el servicio entero, así que durante el canary la métrica mezcla el tráfico de la versión nueva y de la estable. Un error que solo afecta al canary se nota en proporción a su peso (`setWeight`).
+
+:::
+
+El chart guarda como ejemplo comentado (en `templates/analysistemplate.yaml`) las métricas de Prometheus que separan por versión con Istio o NGINX, por si algún clúster vuelve a tener kube-prometheus-stack.
+
 :::note Sin tráfico, el análisis pasa
 
-Si la versión nueva no recibe peticiones, no hay datos y la métrica se considera correcta. Por eso el pipeline corre smoke y regresión después del despliegue. En prod, los umbrales suelen ser más estrictos (`0.995` y `400` ms).
+Si la versión nueva no recibe peticiones, no hay datos y la métrica se considera correcta. Por eso el pipeline corre smoke y regresión después del despliegue. En prod, el p95 suele ser más estricto (`400` ms).
 
 :::
 
@@ -97,7 +112,7 @@ Los umbrales los define DevSecOps por ambiente. Si tu servicio necesita otros (p
 
 ## Verificación post-deploy
 
-Después de `helm-deploy` o de la espera de Argo CD, el job **Deploy** corre `delivery/deploy-checks` y deja en el resumen del run una tabla con el estado de cada pieza. Solo lee el clúster, nunca imprime valores de secretos y corre aunque el despliegue haya fallado, para que veas qué quedó mal sin entrar al clúster. En el **primer despliegue** del servicio en un ambiente (revisión 1 del workload), las tablas de pods y eventos se muestran expandidas.
+Después de `helm-deploy` o de la espera de Argo CD, el job **Deploy** corre `delivery/deploy-checks` y deja en el resumen del run la tabla de pods, con el rol de cada uno. El resultado de cada verificación queda en el log del step, y las fallas y advertencias también como anotaciones del run. Solo lee el clúster, nunca imprime valores de secretos y corre aunque el despliegue haya fallado, para que veas qué quedó mal sin entrar al clúster.
 
 | Verificación | Falla (❌) | Revisar (⚠️) |
 |---|---|---|
@@ -116,7 +131,7 @@ Después de `helm-deploy` o de la espera de Argo CD, el job **Deploy** corre `de
 | Argo CD | — | Application distinta de `Synced/Healthy` |
 | Eventos | — | Eventos Warning del servicio en los últimos 15 minutos. Los *Startup probe failed* del arranque se informan aparte |
 
-La tabla de pods indica el rol de cada uno: **canary**, *estable* o *anterior (bajando)*. Una **Falla** hace fallar el job y se salta el smoke test. Las advertencias no fallan el job, pero aparecen como anotaciones en el run. Para revisar los secretos a mano, ver [Validar los secretos](./config-y-secretos.md#validar-los-secretos).
+La tabla de pods indica el rol de cada uno: **canary**, *estable* o *anterior (bajando)*. Los eventos Warning del servicio quedan en un grupo plegable del log. Una **Falla** hace fallar el job y se salta el smoke test ([Pruebas funcionales](./pruebas.md)). Las advertencias no fallan el job, pero aparecen como anotaciones en el run. Para revisar los secretos a mano, ver [Validar los secretos](./config-y-secretos.md#validar-los-secretos).
 
 ## Rollback
 
