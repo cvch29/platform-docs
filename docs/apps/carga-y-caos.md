@@ -39,7 +39,14 @@ Qué hace fallar el job:
 - **Thresholds del script incumplidos.** Los evalúa k6 en cada runner: el runner termina con código 99 y el log lo indica (*99 = thresholds incumplidos*). En `ms-products`: errores HTTP < 1 %, p95 < 500 ms, p99 < 1 s y checks > 99 %.
 - **El TestRun termina en `error`** o no termina en `timeout-seconds` (1500 s por defecto).
 
-El log del step muestra las últimas 80 líneas de cada runner, con el resumen de k6, y el resumen del run deja `k6 <nombre>: OK` o `FALLÓ`.
+El summary del job muestra el resultado en dos niveles:
+
+- **Tabla por runner.** Código de salida, requests, req/s, porcentaje de fallidas, p(95), checks, iteraciones y VUs máximos.
+- **Thresholds.** Cada umbral con su valor real y si cumple. Ahí ves cuál provocó el código 99.
+- **Checks fallidos.** Nombre del check y proporción de aciertos.
+- **Resumen completo de k6** de cada runner, en un bloque plegado.
+
+El log del step conserva las últimas 80 líneas de cada runner.
 
 :::info Sin Prometheus (30-12-2026)
 
@@ -134,7 +141,14 @@ Algunos errores no dicen nada del servicio: el experimento ni siquiera llegó a 
 
 ### Cómo leer el resultado
 
-El job imprime el `ChaosResult` al terminar:
+El summary del job muestra, por experimento:
+
+- **Tabla del experimento.** Servicio y namespace, veredicto, fase, porcentaje de probes exitosos, duración y parámetros (`TOTAL_CHAOS_DURATION`, `CPU_CORES`…). Si no pasó, también el paso fallido y el error.
+- **Probes.** Cada probe con su tipo, modo, resultado y descripción: ahí está qué respondió el endpoint.
+- **Objetivos.** Los recursos afectados.
+- **El `ChaosResult` completo**, en un bloque plegado.
+
+El log del step imprime el mismo `status`:
 
 ```yaml
 experimentStatus:
@@ -202,7 +216,7 @@ No conviene un clúster central de pruebas que ataque a los demás por ingress: 
 
 | Síntoma | Causa probable | Qué revisar |
 |---|---|---|
-| `terminó con código 99` en k6 | Thresholds del script incumplidos | El resumen de k6 en el log del runner: qué métrica superó el umbral |
+| `terminó con código 99` en k6 | Thresholds del script incumplidos | La tabla Thresholds del summary del job: qué métrica superó el umbral y con qué valor |
 | `script debe estar bajo performance/` o el TestRun no encuentra el script | No existe `performance/<servicio>/load-test.js` | Crear la carpeta del servicio en `platform-testing-automation` o pasar `k6-script` |
 | `namespaces "k6" not found` (o `litmus`) | k6-operator o LitmusChaos no está instalado en el clúster | `tools.k6-operator` y `tools.litmus` en `platform-charts/gitops/values-<clúster>.yaml`, y que Argo CD los haya sincronizado |
 | `Timeout del TestRun` | El perfil dura más que `timeout-seconds` o k6-operator no levantó los runners | `kubectl -n k6 get testrun,pods` y la cuota del namespace |
