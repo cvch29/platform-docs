@@ -35,7 +35,9 @@ Los values se validan en tres momentos:
 | `ingress.cors.allowOrigins es obligatorio` | `cors` sin orígenes | Agregar `allowOrigins` |
 | `allowOrigins "*" no se permite con allowCredentials: true` | Combinación insegura | Listar los orígenes |
 | `variable X repetida en config/secrets` | Mismo nombre en los dos bloques | Dejarla solo en uno |
-| `secrets requiere platform.keyVault.name, tenantId y clientId` | El ambiente no tiene Key Vault configurado | Pedirlo a DevSecOps |
+| Pod en `ContainerCreating`, `FailedMount` con *403 ForbiddenByConnection* | El firewall del Key Vault no acepta la red del AKS (sin private endpoint o IP no permitida) | Pedir a DevSecOps el private endpoint o la regla de red ([Red del Key Vault](../laboratorios/sandbox-build-deploy.md#red-del-key-vault)) |
+| `secrets con driver kv requieren platform.keyVault.name, tenantId y clientId en platform-gitops-aks/envs/<env>/<servicio>/values.yml` | El servicio declara `secrets` y su `values.yml` de GitOps no tiene `platform.keyVault` | Pedirlo a DevSecOps para `envs/<env>/<servicio>/values.yml` ([Key Vault por servicio](./config-y-secretos.md#key-vault-por-servicio)) |
+| `secrets con driver hv requieren platform.vault.address y roleName en platform-gitops-aks/envs/<env>/_platform.yml` | El servicio declara secretos `hv` y el ambiente no tiene `platform.vault` | Pedirlo a DevSecOps ([HashiCorp Vault](./config-y-secretos.md#hashicorp-vault)) |
 | `platform.keyVault.prefix "x" inválido` | Prefijo con caracteres no permitidos | Letras, números y guiones; niveles con `--` |
 | `platform.autoscaling.minReplicas > maxReplicas` | HPA mal configurado | Corregir en el GitOps |
 | `platform.analysis.dynatrace.url debe ser https` | URL de Dynatrace sin https | Corregir en el GitOps |
@@ -75,3 +77,4 @@ Helm los muestra como `values don't meet the specifications of the schema(s)`, s
 | Rollout `Degraded` tras abortar | El análisis falló (5xx o latencia) | Pestaña Rollout en Argo CD y métricas de la versión nueva |
 | Timeouts al llamar a otro namespace o a una base de datos | La NetworkPolicy restringe la salida | Pedir a DevSecOps la excepción de salida |
 | `404` desde el gateway | Ruta no declarada en `ingress.paths` o host distinto | `paths` y `host` |
+| El build falla al restaurar dependencias, o usa versiones que ya no están en el lockfile | Caché de GitHub Actions corrupta o desactualizada | Self-service [`github-actions-cache-clean`](../repos/platform-selfservice/index.md#limpiar-la-caché-de-github-actions), primero con `dry-run`, filtrando por `key-prefix` y `ref` |

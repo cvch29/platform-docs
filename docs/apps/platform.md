@@ -5,24 +5,32 @@ sidebar_position: 7
 description: "Lo que DevSecOps define por ambiente en platform-gitops-aks: réplicas, HPA, PDB, Key Vault, análisis, Istio, NGINX y red."
 ---
 
-`platform.*` lo define **DevSecOps** en `platform-gitops-aks/envs/<env>/<servicio>/values.yaml`. El equipo del servicio no lo edita, pero conviene conocerlo: explica cómo escala, qué umbrales usa el canary y a qué Key Vault accede.
+`platform.*` lo define **DevSecOps** en `platform-gitops-aks`: lo común del ambiente en `envs/<env>/_platform.yml`, y lo propio de un servicio (su Key Vault y sus excepciones) en `envs/<env>/<servicio>/values.yml`. El equipo del servicio no lo edita, pero conviene conocerlo: explica cómo escala, qué umbrales usa el canary y a qué Key Vault accede.
 
-```yaml
+```yaml title="envs/dev/_platform.yml (todo el ambiente)"
 platform:
   ingress:
     domain: dev.mi-dominio.internal
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 3
+  analysis:
+    count: 3
+```
+
+```yaml title="envs/dev/ms-products-tbd/values.yml (el servicio)"
+platform:
   team: team-products
   keyVault:
     name: kv-ncd-backend-dev
     tenantId: <tenant-id>
     clientId: <client-id-de-la-workload-identity>
   autoscaling:
-    enabled: true
-    minReplicas: 1
     maxReplicas: 2
-  analysis:
-    count: 3
 ```
+
+El valor final combina los dos, y el del servicio gana: `ms-products-tbd` escala de 1 a 2 réplicas y lee de `kv-ncd-backend-dev`.
 
 ## Réplicas y escalado
 
@@ -46,12 +54,12 @@ El HPA mide CPU sobre `resources.requests.cpu` y espera 5 minutos antes de reduc
 
 | Clave | Para qué |
 |---|---|
-| `keyVault.name` | Key Vault del ambiente |
+| `keyVault.name` | Key Vault del servicio. Va en `envs/<env>/<servicio>/values.yml`, no en `_platform.yml`: cada servicio puede tener el suyo |
 | `keyVault.tenantId` | Tenant de Entra ID |
 | `keyVault.clientId` | Workload identity con permiso de lectura de secretos |
 | `keyVault.prefix` | Prefijo por defecto de los secretos del servicio |
 
-Obligatorios (salvo `prefix`) si el servicio usa `secrets`. Ver [Config y secretos](./config-y-secretos.md#secrets).
+Obligatorios (salvo `prefix`) si el servicio usa `secrets`. Van siempre en el `values.yml` del servicio. Ver [Key Vault por servicio](./config-y-secretos.md#key-vault-por-servicio).
 
 ## Análisis del canary
 
@@ -94,4 +102,4 @@ Obligatorios (salvo `prefix`) si el servicio usa `secrets`. Ver [Config y secret
 
 ## Cómo pedir un cambio
 
-Abre un PR en `platform-gitops-aks` sobre `envs/<env>/<servicio>/values.yaml` (o pídelo a DevSecOps) con el valor y el motivo: por ejemplo, subir `maxReplicas` por una campaña o relajar `latencyP95Ms` para un endpoint de reportes.
+Abre un PR en `platform-gitops-aks` sobre `envs/<env>/<servicio>/values.yml` para un cambio de tu servicio, o sobre `envs/<env>/_platform.yml` si aplica a todo el ambiente (o pídelo a DevSecOps) con el valor y el motivo: por ejemplo, subir `maxReplicas` por una campaña o relajar `latencyP95Ms` para un endpoint de reportes.

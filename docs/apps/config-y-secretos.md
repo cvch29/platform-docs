@@ -62,7 +62,7 @@ Cada elemento conecta una variable de entorno con un secreto de Key Vault (`keyV
 
 ```mermaid
 flowchart LR
-  KV[("Azure Key Vault<br/>del ambiente")] -->|workload identity| CSI["CSI driver<br/>SecretProviderClass"]
+  KV[("Azure Key Vault<br/>del servicio")] -->|workload identity| CSI["CSI driver<br/>SecretProviderClass"]
   CSI -->|monta /mnt/secrets-store| POD["Pod"]
   CSI -->|sincroniza| SEC["Secret<br/>#60;servicio#62;-secrets"]
   SEC -->|secretKeyRef| ENV["Variables de entorno"]
@@ -73,7 +73,114 @@ flowchart LR
 2. El CSI driver lee los secretos de `platform.keyVault.name` con esa identidad y los monta en `/mnt/secrets-store`.
 3. Los copia a un Secret de Kubernetes `<service.name>-secrets`, del que salen las variables de entorno.
 
-Requisitos que pone DevSecOps en el GitOps del ambiente: `platform.keyVault.name`, `tenantId` y `clientId`. Sin ellos (si el driver es `kv`) el chart falla con *secrets con driver kv requieren platform.keyVault.name, tenantId y clientId*.
+Requisitos que pone DevSecOps en el `values.yml` del servicio en GitOps (`envs/<env>/<servicio>/values.yml`): `platform.keyVault.name`, `tenantId` y `clientId`. Sin ellos (si el driver es `kv`) el chart falla con *secrets con driver kv requieren platform.keyVault.name, tenantId y clientId*.
+
+### Key Vault por servicio
+
+`platform.keyVault` se define **por servicio y por ambiente**, en `platform-gitops-aks/envs/<env>/<servicio>/values.yml`. No va en `envs/<env>/_platform.yml`, porque los servicios de un mismo ambiente pueden leer de Key Vaults distintos y con identidades distintas.
+
+| Dónde | Qué va | Quién |
+|---|---|---|
+| `helm/values-<env>.yml` (repo del servicio) | `secrets`: qué variables necesita y el nombre de cada secreto (`keyVaultSecret`) | Equipo del servicio |
+| `envs/<env>/<servicio>/values.yml` (GitOps) | `platform.keyVault`: de qué Key Vault leer, con qué identidad y, si aplica, el `prefix` | DevSecOps |
+| `envs/<env>/_platform.yml` (GitOps) | Nada de Key Vault | — |
+
+```yaml title="envs/dev/ms-products-tbd/values.yml"
+image:
+  tag: v1.2.4-dev.64
+traffic:
+  host: ms-products-tbd.dev.mi-dominio.internal
+platform:
+  team: team-products
+  keyVault:
+    name: kv-ncd-backend-dev
+    tenantId: <tenant-id>
+    clientId: <client-id-de-la-identidad>
+```
+
+- **Servicio sin `secrets`:** no necesita `platform.keyVault`.
+- **Dos servicios con Key Vaults distintos:** cada `values.yml` lleva su propio `name` y `clientId`. Por ejemplo, `ms-orders` lee de `kv-orders-dev` y `ms-products-tbd` de `kv-ncd-backend-dev`.
+- **Dos servicios que comparten un Key Vault:** repiten el mismo `name` y `tenantId`, y separan sus secretos con `prefix` (`ms-orders--db-password`, `ms-products--db-password`). Lo recomendado es una identidad por servicio, con Key Vault Secrets User solo en ese Key Vault. Así un servicio comprometido no lee los secretos de otro Key Vault.
+- **Identidad:** `clientId` es la identidad que el pod usa con workload identity. Necesita el rol **Key Vault Secrets User** sobre ese Key Vault y una **credencial federada** para `system:serviceaccount:<namespace>:<servicio>` con el OIDC issuer del AKS. Sin la credencial, el montaje falla con *No matching federated identity record found* (AADSTS70021). Con un `clientId` que no existe en el tenant, falla con *AADSTS700016*.
+- **Recrear el AKS cambia el OIDC issuer.** Hay que actualizar la credencial federada de cada identidad. Si se usaba la identidad del addon del clúster, también cambia el `clientId`, que hay que corregir en cada `values.yml`. Los pods existentes conservan el `AZURE_CLIENT_ID` anterior hasta que se reinician.
+- **Red:** el Key Vault tiene que aceptar conexiones desde el AKS del ambiente. En los ambientes compartidos se usa private endpoint en la VNet del clúster. En el sandbox, acceso público restringido a la IP de salida del AKS (ver [Red del Key Vault](../laboratorios/sandbox-build-deploy.md#red-del-key-vault)). Si la red lo bloquea, el montaje falla con *403 ForbiddenByConnection* aunque la identidad y el rol estén bien. Un Key Vault nuevo para un servicio necesita su private endpoint antes del primer deploy.
+- **Promoción:** el `values.yml` es por ambiente, así que qa y prod tienen su propio `platform.keyVault`. Un servicio nuevo en un ambiente necesita que DevSecOps lo agregue antes del primer deploy si ese servicio monta secretos.
+
+En el sandbox, `platform-infrastructure/scripts/build-sandbox/create-kv.sh` crea el Key Vault, asigna el rol, crea la credencial federada (`--workload <namespace>/<servicio>`) e imprime el bloque para el `values.yml` del servicio. Ver el [laboratorio](../laboratorios/sandbox-build-deploy.md#3-key-vault).
+
+:::info Cambio del 30-12-2026: `platform.keyVault` vuelve al servicio
+Por un día, `platform.keyVault` estuvo en `envs/<env>/_platform.yml`, común a todo el ambiente. Volvió al `values.yml` de cada servicio para que cada uno pueda tener su propio Key Vault. Si copiaste un `_platform.yml` en esos días:
+
+1. Saca `platform.keyVault` de `_platform.yml`.
+2. Pon el bloque en el `values.yml` de cada servicio que declara `secrets`.
+3. Revisa el PR: `gitops-diff` no debe mostrar cambios en el `SecretProviderClass` ni en el ServiceAccount de esos servicios.
+:::
+
+### Validar los secretos
+
+Después del deploy, revisa la cadena completa sin imprimir nunca un valor: el pod arranca, el CSI driver monta el `SecretProviderClass`, se crea el Secret `<servicio>-secrets` y cada clave tiene contenido. Los comandos usan `ms-products-tbd` en `products`; cambia `NS` y `SVC`.
+
+```bash
+NS=products
+SVC=ms-products-tbd
+```
+
+1. **Pod y eventos.** El pod debe estar `Running` y `1/1`. Si queda en `ContainerCreating`, el error del montaje está en los eventos (`FailedMount`).
+
+   ```bash
+   kubectl -n "$NS" get pods -l app.kubernetes.io/name="$SVC"
+   kubectl -n "$NS" describe pod -l app.kubernetes.io/name="$SVC" | sed -n '/^Events:/,$p'
+   ```
+
+2. **Montaje del CSI.** Cada pod que montó el `SecretProviderClass` tiene un `SecretProviderClassPodStatus` con `mounted: true` y la lista de objetos leídos del Key Vault. En zsh, las columnas con `[*]` van entre comillas.
+
+   ```bash
+   kubectl -n "$NS" get secretproviderclasspodstatus \
+     -o 'custom-columns=POD:.status.podName,SPC:.status.secretProviderClassName,MOUNTED:.status.mounted,OBJETOS:.status.objects[*].id'
+   ```
+
+3. **Secret sincronizado.** El Secret `<servicio>-secrets` solo existe mientras haya un pod con el volumen montado. Revisa que estén todas las claves de `secrets` y que ninguna esté vacía. Solo se imprime el largo de cada valor.
+
+   ```bash
+   kubectl -n "$NS" get secret "$SVC-secrets" -o json \
+     | node -e 'const s=JSON.parse(require("fs").readFileSync(0)).data||{};for(const[k,v]of Object.entries(s))console.log(k, Buffer.from(v,"base64").length)'
+   ```
+
+   Sin node, una clave a la vez: `kubectl -n "$NS" get secret "$SVC-secrets" -o jsonpath='{.data.PRODUCTS_TEST_SECRET}' | base64 -d | wc -c`.
+
+4. **Archivos en el pod.** El volumen se monta en `/mnt/secrets-store`, con un archivo por variable (el nombre es `env`, no `keyVaultSecret`). Si la imagen no tiene shell (distroless), usa un contenedor efímero que comparte el proceso del pod y lee el volumen a través de `/proc/1/root`:
+
+   ```bash
+   POD=$(kubectl -n "$NS" get pods -l app.kubernetes.io/name="$SVC" -o jsonpath='{.items[0].metadata.name}')
+   kubectl -n "$NS" exec "$POD" -- ls /mnt/secrets-store
+   kubectl -n "$NS" debug "$POD" -it --image=busybox:1.37 --target="$SVC" -- \
+     sh -c 'for f in /proc/1/root/mnt/secrets-store/*; do echo "$(basename "$f") $(wc -c < "$f")"; done'
+   ```
+
+5. **Comparar con el Key Vault.** El largo del Secret debe coincidir con el del secreto en el Key Vault. Necesitas Key Vault Secrets User o Secrets Officer y que tu IP esté en el firewall del Key Vault.
+
+   ```bash
+   az keyvault secret show --vault-name kv-ncd-backend-dev --name products-test-secret \
+     --query 'length(value)' -o tsv
+   ```
+
+6. **La app lo lee.** La variable llega al contenedor con `secretKeyRef`. Revisa que exista sin imprimirla: `kubectl -n "$NS" exec "$POD" -- sh -c 'test -n "$PRODUCTS_TEST_SECRET" && echo definida'` (solo si la imagen tiene shell).
+
+:::warning No imprimas valores
+No uses `kubectl get secret -o yaml`, `cat` sobre `/mnt/secrets-store` ni `az keyvault secret show` sin `--query`. El valor queda en el historial de la terminal y en los logs de CI. Compara largos, no contenidos.
+:::
+
+**Rotación.** Un cambio de valor en el Key Vault llega al archivo montado solo si el addon tiene la rotación activa (`--enable-secret-rotation`, por defecto cada 2 minutos). El AKS del sandbox se crea sin rotación: `az aks addon update -g rg-build-sandbox -n aks-sandbox-dev --addon azure-keyvault-secrets-provider --enable-secret-rotation`. La variable de entorno no cambia hasta que el pod se reinicia: `kubectl -n "$NS" rollout restart deployment` no aplica a un Rollout; usa `kubectl argo rollouts restart "$SVC" -n "$NS"`.
+
+| Síntoma | Causa probable | Qué revisar |
+|---|---|---|
+| Pod en `ContainerCreating`, evento `FailedMount` con *AADSTS700016* | `clientId` no existe en el tenant | `platform.keyVault.clientId` del `values.yml` del servicio |
+| `FailedMount` con *AADSTS70021* / *No matching federated identity record* | Falta la credencial federada o el OIDC issuer cambió | Credencial federada para `system:serviceaccount:<ns>:<servicio>` |
+| `FailedMount` con *403 ForbiddenByConnection* | El firewall del Key Vault bloquea al AKS | [Red del Key Vault](../laboratorios/sandbox-build-deploy.md#red-del-key-vault) |
+| `FailedMount` con *403 Forbidden* (sin *ByConnection*) | La identidad no tiene el rol | Key Vault Secrets User sobre el Key Vault |
+| `FailedMount` con *SecretNotFound* | El secreto no existe o el prefijo no coincide | `keyVaultSecret` y `prefix`; el nombre real es `<prefix>--<keyVaultSecret>` |
+| `CreateContainerConfigError`: *secret "…-secrets" not found* | El montaje falló antes, o el Secret aún no se sincroniza | Los pasos 1 y 2 |
+| Clave con largo 0 | El secreto está vacío en el Key Vault | Paso 5 |
 
 ### Prefijos
 
@@ -97,7 +204,7 @@ El prefijo permite que varios servicios compartan un Key Vault sin chocar (`ms-o
 
 ## Driver: kv o hv
 
-DevSecOps elige el driver de cada ambiente en el GitOps (`platform-gitops-aks/envs/<env>/<servicio>/values.yaml`):
+DevSecOps elige el driver de cada ambiente en el GitOps (`platform-gitops-aks/envs/<env>/<servicio>/values.yml`):
 
 ```yaml
 platform:
@@ -182,7 +289,7 @@ secrets:
     keyVaultSecret: api-key
 ```
 
-**2. GitOps del ambiente:** `platform-gitops-aks/envs/dev/ms-orders/values.yaml` (DevSecOps)
+**2. GitOps del servicio:** `platform-gitops-aks/envs/dev/ms-orders/values.yml` (DevSecOps)
 
 ```yaml
 platform:
@@ -235,7 +342,7 @@ secrets:
       key: api-key
 ```
 
-**2. GitOps del ambiente:** `platform-gitops-aks/envs/dev/ms-orders/values.yaml` (DevSecOps)
+**2. GitOps del servicio:** `platform-gitops-aks/envs/dev/ms-orders/values.yml` (DevSecOps)
 
 ```yaml
 platform:

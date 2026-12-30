@@ -30,7 +30,7 @@ Argo CD (`deployer: gitops`) y `helm-deploy` (`deployer: helm`) combinan las mis
 ```mermaid
 flowchart LR
   A["1 · chart<br/>values.yaml<br/>valores por defecto"] --> C["2 · repo del servicio<br/>helm/values-#60;env#62;.yml<br/>dev · qa · prod"]
-  C --> D["3 · platform-gitops-aks<br/>envs/#60;env#62;/#60;servicio#62;/values.yaml<br/>image.tag y platform.*"]
+  C --> D["3 · platform-gitops-aks<br/>envs/#60;env#62;/#60;servicio#62;/values.yml<br/>image.tag y platform.*"]
   D --> E(["Objetos en AKS"])
 ```
 
@@ -38,11 +38,12 @@ flowchart LR
 |---|---|---|---|
 | 1 | `platform-charts/charts/microservice-base/values.yaml` | DevSecOps | Valores por defecto del chart |
 | 2 | `helm/values-dev.yml`, `values-qa.yml`, `values-prod.yml` | Equipo del servicio | Todo lo del servicio en ese ambiente: `service`, `health`, `traffic`, `rollout`, `resources`, `config`, `secrets`, `ingress` |
-| 3 | `platform-gitops-aks/envs/<env>/<servicio>/values.yaml` | Pipeline y DevSecOps | `image.tag` (lo escribe el pipeline) y `platform.*` (Key Vault, dominio, HPA, PDB, análisis) |
+| 3 | `platform-gitops-aks/envs/<env>/_platform.yml` | DevSecOps | Lo común del ambiente: proveedor de tráfico, registro, dominio, HPA y análisis por defecto |
+| 4 | `platform-gitops-aks/envs/<env>/<servicio>/values.yml` | Pipeline y DevSecOps | `image.tag` (lo escribe el pipeline), `platform.team`, el Key Vault del servicio (`platform.keyVault`, si monta secretos) y las excepciones del servicio |
 
-Los tres archivos son obligatorios, cada uno está completo y la extensión es siempre `.yml`: no hay un `helm/values.yaml` común. Repetir `service` o `health` en los tres es a propósito: cada archivo muestra todo lo que corre en su ambiente, sin tener que mezclar dos archivos de cabeza. `helm-validate` falla en el PR si `helm/` tiene cualquier otro archivo: `values.yaml`, `values-dev.yaml`, `values-test.yml`, subcarpetas o enlaces simbólicos.
+Los tres archivos de `helm/` son obligatorios, cada uno está completo y la extensión es siempre `.yml`: no hay un `helm/values.yaml` común. Repetir `service` o `health` en los tres es a propósito: cada archivo muestra todo lo que corre en su ambiente, sin tener que mezclar dos archivos de cabeza. `helm-validate` falla en el PR si `helm/` tiene cualquier otro archivo: `values.yaml`, `values-dev.yaml`, `values-test.yml`, subcarpetas o enlaces simbólicos.
 
-Además de los values, cada servicio tiene un `app.yaml` en `platform-gitops-aks/envs/<env>/<servicio>/`:
+Además de los values, cada servicio tiene un `app.yml` en `platform-gitops-aks/envs/<env>/<servicio>/`:
 
 | Campo | Para qué sirve |
 |---|---|
@@ -67,7 +68,7 @@ rollout:
     - pause: { duration: 1m }
 ```
 
-```yaml title="platform-gitops-aks/envs/dev/<servicio>/values.yaml (capa 3)"
+```yaml title="platform-gitops-aks/envs/dev/<servicio>/values.yml (capa 3)"
 rollout:
   analysisEnabled: false
 ```

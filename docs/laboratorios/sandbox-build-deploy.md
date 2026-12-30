@@ -2,7 +2,7 @@
 title: "Laboratorio: sandbox de build y deploy en Azure"
 sidebar_label: "Sandbox build y deploy"
 sidebar_position: 7
-description: "Paso a paso para levantar un ACR, un service principal y un AKS propios con los scripts de build-sandbox, desplegar un microservicio con Helm y ver el canary, y borrarlo todo."
+description: "Paso a paso para levantar un ACR, un service principal, un AKS y un Key Vault propios con los scripts de build-sandbox, desplegar un microservicio con Helm y ver el canary, y borrarlo todo."
 ---
 
 Guía para probar de punta a punta el pipeline de un microservicio (`backend-ms-aks-build` → `backend-ms-aks-deploy`) en recursos de Azure propios, sin tocar los ambientes compartidos. Los scripts están en `platform-infrastructure/scripts/build-sandbox/`.
@@ -12,16 +12,18 @@ flowchart LR
   GH["GitHub Actions<br/>build y deploy"] -->|AcrPush| ACR[("ACR<br/>acrsandbox…")]
   GH -->|helm upgrade<br/>kubelogin| AKS["AKS aks-sandbox-dev<br/>NGINX + Argo Rollouts"]
   AKS -->|AcrPull| ACR
+  AKS -->|CSI · Secrets User| KV[("Key Vault<br/>kv-ncd-backend-dev")]
   USER["curl"] -->|Host: servicio| AKS
 ```
 
 | Script | Crea | Cuándo |
 |---|---|---|
 | `create.sh` | Resource group `rg-build-sandbox`, ACR y service principal `sp-build-sandbox` (AcrPush + Reader sobre el ACR) | Paso 1: basta para probar solo el build |
-| `create-aks.sh` | AKS `aks-sandbox-dev` en el mismo grupo, con AcrPull sobre el ACR, NGINX gestionado, CSI, Cilium y Argo Rollouts | Paso 2: para probar el deploy |
+| `create-aks.sh` | AKS `aks-sandbox-dev` (2 nodos) en el mismo grupo, con AcrPull sobre el ACR, NGINX gestionado, CSI, Cilium y Argo Rollouts | Paso 2: para probar el deploy |
+| `create-kv.sh` | Key Vault `kv-ncd-backend-dev` con acceso de lectura para el addon CSI del AKS, y secretos opcionales | Paso 3: si el servicio monta secretos |
 | `destroy.sh` | Borra todo lo anterior y las credenciales locales | Al terminar |
 
-Los tres son **vista previa por defecto**: sin `--apply` solo imprimen los comandos.
+Los cuatro son **vista previa por defecto**: sin `--apply` solo imprimen los comandos.
 
 ## 0. Requisitos
 
@@ -60,13 +62,15 @@ az acr repository show-tags -n "$ACR" --repository <servicio> -o table
 ## 2. AKS
 
 ```bash
-./create-aks.sh --subscription "$SUB" --acr "$ACR" --nodes 2            # revisa los comandos
-./create-aks.sh --subscription "$SUB" --acr "$ACR" --nodes 2 --apply    # los ejecuta (5 a 10 minutos)
+./create-aks.sh --subscription "$SUB" --acr "$ACR"            # revisa los comandos
+./create-aks.sh --subscription "$SUB" --acr "$ACR" --apply    # los ejecuta (5 a 10 minutos)
 ```
 
-Usa **`--nodes 2`**. Con un nodo de 2 vCPU, los add-ons de AKS ocupan casi toda la CPU y, durante un canary (pod estable + pod nuevo), el pod nuevo queda `Pending` con *Insufficient cpu*. Alternativa: un nodo más grande con `--node-size Standard_D4as_v6`.
+Crea **2 nodos** por defecto. Con un nodo de 2 vCPU, los add-ons de AKS ocupan casi toda la CPU y, durante un canary (pod estable + pod nuevo), el pod nuevo queda `Pending` con *Insufficient cpu*. Para otra cantidad usa `--nodes`, o un nodo más grande con `--node-size Standard_D4as_v6`. Dos nodos `Standard_D2as_v6` usan 4 vCPU de la cuota regional de la serie Dasv6.
 
-Opciones: `--cluster` (`aks-sandbox-dev`), `--node-size` (`Standard_D2as_v6`), `--nodes` (1 a 5), `--location`, `--resource-group`, `--sp-name` y `--skip-rollouts`.
+Si el AKS ya existe, el script lo reutiliza y **escala** su grupo de nodos de sistema a `--nodes`: `--nodes 2 --apply` pasa un clúster de 1 nodo a 2, y `--nodes 1` lo baja para ahorrar.
+
+Opciones: `--cluster` (`aks-sandbox-dev`), `--node-size` (`Standard_D2as_v6`), `--nodes` (1 a 5, 2 por defecto), `--location`, `--resource-group`, `--sp-name` y `--skip-rollouts`.
 
 Qué deja:
 
@@ -89,7 +93,103 @@ kubectl get nodes
 
 Si el script dice *Sin acceso al clúster todavía*, el rol RBAC tarda en propagarse: vuelve a ejecutar con `--apply` en unos minutos.
 
-## 3. Variables de GitHub
+## 3. Key Vault
+
+El chart monta los `secrets` del servicio con el driver CSI de Key Vault. Usa la identidad del addon `azure-keyvault-secrets-provider` del AKS y el bloque `platform.keyVault` del `values.yml` del servicio en GitOps. Sin Key Vault, o con una identidad que no existe, el pod queda en `ContainerCreating`.
+
+```bash
+./create-kv.sh --subscription "$SUB"                                          # revisa los comandos
+./create-kv.sh --subscription "$SUB" --apply --secret products-test-secret --workload products/ms-products-tbd --allow-ip <tu-ip-pública>
+```
+
+| Pieza | Para qué |
+|---|---|
+| Key Vault `kv-ncd-backend-dev` (RBAC, soft delete de 7 días) | Origen de cada `secrets[].keyVaultSecret` de los values del servicio |
+| **Key Vault Secrets User** para la identidad del addon CSI | El `SecretProviderClass` lee los secretos |
+| **Key Vault Secrets Officer** para tu usuario | Cargar y rotar secretos |
+
+- `--secret <nombre>` se puede repetir. Pide cada valor sin mostrarlo, o lo lee de la entrada estándar (`printf %s "$VALOR" | ./create-kv.sh … --secret <nombre>`). El valor pasa a `az` por un archivo temporal con permisos 600, nunca como argumento ni en el historial. Si el rol aún no se propagó, reintenta durante unos 2 minutos.
+- **Nombre ocupado.** Los nombres de Key Vault son únicos en Azure, y uno borrado queda en soft delete reservando el nombre. Si el script lo encuentra eliminado en tu suscripción, lo **recupera** con sus secretos. Azure solo lo recupera en su **resource group original**: si ese grupo ya no existe (ej. `rg-platform-dev`), el script lo crea en la región original antes de recuperar. `destroy.sh` no borra ese grupo. Si el nombre es de otra suscripción, usa `--key-vault <otro>`.
+- `--workload <namespace>/<serviceaccount>` (repetible) crea o actualiza la **credencial federada** de la identidad del addon para ese ServiceAccount, con el OIDC issuer del AKS. El chart usa workload identity (`azure.workload.identity/use`): sin esa credencial, el montaje falla con *No matching federated identity record found*. El ServiceAccount se llama como el servicio (ej. `products/ms-products-tbd`).
+- `--allow-ip <ip o CIDR>` (repetible) permite esa IP en el firewall del Key Vault, además de la IP de salida del AKS. Ver [Red del Key Vault](#red-del-key-vault).
+- Opciones: `--resource-group`, `--cluster`, `--key-vault` (`kv-ncd-backend-dev`), `--location`, `--secret`, `--workload` y `--allow-ip`.
+
+Al final imprime el bloque para `platform-gitops-aks/envs/dev/<servicio>/values.yml` de cada servicio que use ese Key Vault. Va por servicio y no en `_platform.yml`, porque cada servicio puede tener su propio Key Vault:
+
+```yaml
+platform:
+  keyVault:
+    name: kv-ncd-backend-dev
+    tenantId: <tenant-id>
+    clientId: <client-id de la identidad del addon>
+```
+
+:::warning La identidad cambia al recrear el AKS
+La identidad del addon vive en el grupo de nodos `MC_…`, que Azure borra con el clúster. Cada AKS nuevo trae otro `clientId`. Si borras y recreas el clúster, vuelve a ejecutar `create-kv.sh --apply --workload <namespace>/<servicio>`, que reasigna el rol y la credencial federada a la identidad nueva, y actualiza `clientId` en el `values.yml` de cada servicio. Los pods ya creados conservan el `AZURE_CLIENT_ID` viejo: reinícialos después del deploy (`kubectl argo rollouts restart <servicio> -n <namespace>`, o borra el pod).
+:::
+
+### Red del Key Vault
+
+El firewall del Key Vault es independiente del RBAC: aunque la identidad tenga el rol, Azure rechaza la conexión si viene de una red no permitida. En el sandbox no hay private endpoint, así que el Key Vault queda con **acceso público restringido por IP**:
+
+```mermaid
+flowchart LR
+  POD["Pod<br/>(CSI en el nodo)"] --> LB["IP de salida del AKS<br/>load balancer"]
+  LB -->|IP permitida| KV[("Key Vault<br/>default-action Deny")]
+  YO["Tu máquina<br/>--allow-ip"] -->|IP permitida| KV
+  OTRO["Cualquier otra IP"] -.->|403 ForbiddenByConnection| KV
+```
+
+| Ajuste | Valor en el sandbox | Para qué |
+|---|---|---|
+| `publicNetworkAccess` | `Enabled` | Sin esto, el Key Vault solo acepta private link: el AKS del sandbox no tiene y el CSI recibe 403 |
+| `networkAcls.defaultAction` | `Deny` | Todo lo que no esté en las reglas queda bloqueado |
+| `networkAcls.ipRules` | IP de salida del AKS y las de `--allow-ip` | Quién puede conectarse |
+| `networkAcls.bypass` | `AzureServices` | Servicios de confianza de Azure (por ejemplo, backup) |
+
+- **IP del AKS.** El driver CSI corre en el nodo, así que llega al Key Vault con la IP de salida del clúster, no con la del pod ni con la del ingress. `create-kv.sh` la lee de `networkProfile.loadBalancerProfile.effectiveOutboundIPs`. Si el AKS sale por NAT gateway o por UDR hacia un firewall, esa lista está vacía y el script avisa: pasa la IP pública del NAT o del firewall con `--allow-ip`.
+- **Tu IP.** `az keyvault secret set` y `secret list` se conectan desde tu máquina. Sin `--allow-ip <tu-ip>`, cargar secretos falla con el mismo 403. Tu IP pública cambia si cambias de red; para revisar las permitidas, usa `az keyvault network-rule list -n <kv> --query "ipRules[].value"`.
+- **Recrear el AKS** cambia su IP de salida: vuelve a correr `create-kv.sh --apply`. La IP vieja queda en la lista hasta que la borres con `az keyvault network-rule remove -n <kv> --ip-address <ip>/32`.
+- **Cuándo no toca la red.** Si el Key Vault ya acepta cualquier IP (`Enabled` y `Allow`), el script no agrega reglas. Si ya tiene reglas, agrega solo las que faltan.
+- **Key Vault recuperado.** Vuelve con la red que tenía al borrarse. `kv-ncd-backend-dev` venía de un ambiente con private endpoint (`publicNetworkAccess: Disabled`), y por eso el CSI daba 403 aunque la identidad estuviera bien.
+
+Para hacerlo a mano:
+
+```bash
+az keyvault update -n <kv> --public-network-access Enabled --default-action Deny --bypass AzureServices -o none
+az keyvault network-rule add -n <kv> --ip-address <ip-salida-aks>/32 -o none
+az keyvault network-rule add -n <kv> --ip-address <tu-ip>/32 -o none
+az keyvault show -n <kv> --query "{public:properties.publicNetworkAccess, default:properties.networkAcls.defaultAction, ips:properties.networkAcls.ipRules[].value}"
+```
+
+Las reglas tardan 1 o 2 minutos en aplicarse. Después, borra el pod para que el CSI vuelva a montar.
+
+Cómo leer el 403 del CSI:
+
+| Mensaje | Qué falla | Arreglo |
+|---|---|---|
+| `ForbiddenByConnection`: *Public network access is disabled …* | Red: el Key Vault solo acepta private link | `create-kv.sh --apply` (o `az keyvault update --public-network-access Enabled …`) |
+| `ForbiddenByConnection`: *Client address is not authorized …* | Red: la IP de salida no está en las reglas | `create-kv.sh --apply`, o `--allow-ip` con la IP de salida real |
+| `Forbidden` sin `ForbiddenByConnection` (*does not have secrets get permission*) | RBAC: la identidad no tiene Key Vault Secrets User | `create-kv.sh --apply` y espera a que el rol se propague |
+
+En los ambientes compartidos lo habitual es **private endpoint** en la VNet del AKS, con la zona DNS `privatelink.vaultcore.azure.net` y `publicNetworkAccess: Disabled`. Ese diseño no se arma con este script.
+
+Para comprobarlo después del deploy:
+
+```bash
+kubectl -n <namespace> get secretproviderclass,secret
+kubectl -n <namespace> describe pod <pod> | grep -A5 -i "mount"
+```
+
+El `Secret` `<servicio>-secrets` lo crea el driver recién cuando un pod monta el volumen: sin un pod corriendo no aparece.
+
+**Servicio sin secretos.** Desactívalos en `helm/values-<env>.yml` del servicio, nunca con `secrets: []` en GitOps ni en `_platform.yml`: una lista en GitOps reemplaza la del servicio y borra sus secretos sin que se note en el repo de la app.
+
+### Validar los secretos
+
+Después del primer deploy (sección 6), valida el montaje sin imprimir valores: pod `1/1`, `SecretProviderClassPodStatus` con `mounted: true`, Secret `ms-products-tbd-secrets` con la clave `PRODUCTS_TEST_SECRET` y su largo igual al del Key Vault. Los comandos y la tabla de errores están en [Validar los secretos](../apps/config-y-secretos.md#validar-los-secretos).
+
+## 4. Variables de GitHub
 
 En la organización o en el repo de la app:
 
@@ -100,26 +200,40 @@ En la organización o en el repo de la app:
 | `AKS_CLUSTER_NAME_DEV` | `aks-sandbox-dev` |
 | `DEPLOY_MODE` | `helm` |
 
-## 4. Values del servicio
+## 5. Values del servicio
 
-Lo del **clúster sandbox** va en el GitOps del ambiente; lo del **servicio**, en su repo. Ver [orden de los values](../apps/index.mdx#de-dónde-salen-los-values).
+Lo del **clúster sandbox** va en el `_platform.yml` del ambiente, lo de un **servicio** en su `values.yml` de GitOps, y lo que el servicio define en su repo. Ver [orden de los values](../apps/index.mdx#de-dónde-salen-los-values).
 
-`platform-gitops-aks/envs/dev/<servicio>/app.yaml`:
+`platform-gitops-aks/envs/dev/<servicio>/app.yml`:
 
 ```yaml
 deployer: helm
 ```
 
-`platform-gitops-aks/envs/dev/<servicio>/values.yaml` (además de `image.tag`, que escribe el pipeline):
+`platform-gitops-aks/envs/dev/_platform.yml` (vale para todos los servicios de dev):
 
 ```yaml
 traffic:
   provider: nginx              # el sandbox no tiene Istio
 rollout:
   analysisEnabled: false       # el sandbox no tiene Prometheus: el análisis abortaría el canary
-secrets: []                    # el AKS no llega al Vault de la LAN; o usa el driver kv con un Key Vault
 platform:
   registry: <acr>.azurecr.io   # la política Kyverno del clúster solo acepta este registry
+```
+
+`platform-gitops-aks/envs/dev/<servicio>/values.yml` queda con `image.tag` (lo escribe el pipeline), `traffic.host`, `platform.team`, el Key Vault del servicio y solo las excepciones:
+
+```yaml
+image:
+  tag: v1.2.4-dev.64
+traffic:
+  host: ms-products-tbd.dev.mi-dominio.internal
+platform:
+  team: team-products
+  keyVault:                    # lo imprime create-kv.sh (paso 3)
+    name: kv-ncd-backend-dev
+    tenantId: <tenant-id>
+    clientId: <client-id de la identidad del addon>
 ```
 
 `<servicio>/helm/values-dev.yml` (repo de la app), para ver el canary paso a paso:
@@ -143,7 +257,7 @@ ingress:
 
 El chart toma los values de la app en el commit desplegado (`sourceRevision`): un cambio en `helm/` necesita un build nuevo, no un rerun.
 
-## 5. Desplegar y ver el canary
+## 6. Desplegar y ver el canary
 
 Haz un commit en la app para generar una versión nueva (`-dev.N`). El job de deploy (`helm-deploy`) imprime en cada ciclo:
 
@@ -158,7 +272,7 @@ El resumen del job muestra la tabla *Progreso del rollout*. Si el pod nuevo no l
 
 Un **rerun** de la misma versión solo muestra `paso completo`: la plantilla del pod no cambia y Argo Rollouts no tiene nada que desplegar. Cada prueba del canary necesita una versión nueva.
 
-## 6. Probar el servicio
+## 7. Probar el servicio
 
 ```bash
 IP=$(kubectl get svc -n app-routing-system nginx -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
@@ -180,17 +294,23 @@ kubectl -n <namespace> get events --sort-by=.lastTimestamp | tail -20
 | Síntoma | Causa | Solución |
 |---|---|---|
 | `The VM size of Standard_B2ms is not allowed` | La suscripción no permite la serie B en esa región | Default actual `Standard_D2as_v6`, o `--node-size` con otro tamaño permitido |
-| Pod nuevo `Pending`, evento `Insufficient cpu`, Rollout `RolloutAborted … timed out progressing` | Un solo nodo de 2 vCPU | `az aks nodepool scale -g rg-build-sandbox --cluster-name aks-sandbox-dev -n nodepool1 --node-count 2` |
+| Pod nuevo `Pending`, evento `Insufficient cpu`, Rollout `RolloutAborted … timed out progressing` | Un solo nodo de 2 vCPU | `./create-aks.sh --subscription "$SUB" --acr "$ACR" --nodes 2 --apply` (escala el clúster existente) |
 | Kyverno `platform-images`: *Las imágenes deben venir del ACR corporativo* | El registry del sandbox no está en la política | `ACR_LOGIN_SERVER` en GitHub (build) y `platform.registry` en el GitOps (deploy) |
 | `helm lint`: *additional properties 'analysisEnabled' not allowed* | El chart de `main` de `platform-charts` aún no tiene la clave | Publica primero `platform-charts` y luego el GitOps |
 | Rollout `Degraded` en el primer ciclo, `pods nuevos 0` | Quedó abortado por un intento anterior con la misma imagen | El deploy lo reintenta solo una vez por job (`status.abort: false`) |
 | `conflict with "rollouts-controller" using v1: .spec.selector` | Server-side apply de Helm 4 contra el selector que maneja Argo Rollouts | `helm-deploy` usa `--server-side=false`; actualiza `platform-actions` |
-| Pod en `ContainerCreating` con error de montaje del CSI | El chart intenta montar secretos de un Vault o Key Vault inaccesible | `secrets: []` en el GitOps del sandbox, o driver `kv` con un Key Vault propio |
+| Pod en `ContainerCreating`, evento *failed to mount secrets store objects* | No existe el Key Vault de `platform.keyVault.name`, o falta el secreto | `create-kv.sh --apply --secret <nombre>` (paso 3) |
+| Montaje del CSI con *No matching federated identity record found* (AADSTS70021) | La identidad del addon no tiene credencial federada para el ServiceAccount | `create-kv.sh --apply --workload <namespace>/<servicio>` |
+| Montaje del CSI con *AADSTS700016 Application … was not found* o *identity not found* | `platform.keyVault.clientId` es de un AKS anterior | `create-kv.sh --apply` y el `clientId` que imprime en el `values.yml` del servicio |
+| Montaje del CSI con *403 ForbiddenByConnection* | El firewall del Key Vault no acepta la IP de salida del AKS | `create-kv.sh --apply`; si recreaste el AKS, su IP cambió. Ver [Red del Key Vault](#red-del-key-vault) |
+| Montaje del CSI con *403 Forbidden* (sin `ForbiddenByConnection`) | La identidad del addon no tiene Key Vault Secrets User (o el rol aún se propaga) | `create-kv.sh --apply`; espera unos minutos |
+| `VaultAlreadyExists` al crear el Key Vault | El nombre está en soft delete o es de otra suscripción | `create-kv.sh` lo recupera si es tuyo; si no, `--key-vault <otro>` |
+| El servicio no necesita secretos y el pod no arranca | El chart monta `secrets` de los values del servicio | Quítalos en `helm/values-<env>.yml` del servicio (no `secrets: []` en GitOps) |
 
 ## Volver al AKS real
 
 1. Variables de GitHub: `ACR_LOGIN_SERVER`, `AKS_RESOURCE_GROUP_DEV`, `AKS_CLUSTER_NAME_DEV` y `DEPLOY_MODE` con los valores del ambiente compartido (o bórralas del repo si las pusiste ahí).
-2. GitOps del servicio: quita `traffic.provider`, `rollout.analysisEnabled`, `secrets: []` y `platform.registry`.
+2. `envs/dev/_platform.yml`: devuelve `traffic.provider`, `rollout.analysisEnabled` y `platform.registry` a los valores del ambiente compartido. En el `values.yml` de cada servicio con secretos, cambia `platform.keyVault` al Key Vault y la identidad del ambiente compartido.
 3. Los pasos del canary de `values-dev.yml` pueden quedarse: son del servicio.
 
 ## Borrar
@@ -200,4 +320,6 @@ kubectl -n <namespace> get events --sort-by=.lastTimestamp | tail -20
 ./destroy.sh --subscription "$SUB" --apply    # borra
 ```
 
-Borra el app registration del service principal, el resource group con el ACR y el AKS (Azure borra también el grupo de nodos `MC_…`) y las carpetas locales de credenciales y kubeconfig. Opciones: `--resource-group`, `--sp-name` y `--cluster`. El secreto de Vault y las variables de GitHub se quitan a mano.
+Borra el app registration del service principal, el resource group con el ACR, el AKS (Azure borra también el grupo de nodos `MC_…`) y el Key Vault, y las carpetas locales de credenciales y kubeconfig. Opciones: `--resource-group`, `--sp-name` y `--cluster`. El secreto de Vault y las variables de GitHub se quitan a mano.
+
+El Key Vault queda en **soft delete** durante 7 días con el nombre reservado. `create-kv.sh` lo recupera con sus secretos. Para liberar el nombre antes: `az keyvault purge -n kv-ncd-backend-dev`. Con **protección de purga** activa no se puede purgar hasta la fecha programada (`az keyvault show-deleted -n <nombre> --query properties.scheduledPurgeDate`): solo queda recuperarlo o usar otro nombre con `--key-vault`.

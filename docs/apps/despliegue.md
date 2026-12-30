@@ -28,6 +28,8 @@ rollout:
 
 Estos son los pasos por defecto. Tras el último paso, la versión nueva pasa al 100 %.
 
+Con NGINX, Argo Rollouts crea un segundo Ingress para el canary. Su nombre lo fija Argo Rollouts como `<rollout>-<ingress estable>-canary` y no se puede configurar. Como el Rollout y el Ingress se llaman igual que el servicio, queda `ms-products-tbd-ms-products-tbd-canary`. Es esperado: no lo borres ni lo edites, Argo Rollouts lo administra y ajusta su `canary-weight` en cada paso.
+
 | Paso | Regla |
 |---|---|
 | `setWeight` | 1 a 100: porcentaje de tráfico hacia la versión nueva |
@@ -92,6 +94,29 @@ Si la versión nueva no recibe peticiones, no hay datos y la métrica se conside
 :::
 
 Los umbrales los define DevSecOps por ambiente. Si tu servicio necesita otros (por ejemplo, un endpoint lento por diseño), pídelo con el valor y el motivo.
+
+## Verificación post-deploy
+
+Después de `helm-deploy` o de la espera de Argo CD, el job **Deploy** corre `delivery/deploy-checks` y deja en el resumen del run una tabla con el estado de cada pieza. Solo lee el clúster, nunca imprime valores de secretos y corre aunque el despliegue haya fallado, para que veas qué quedó mal sin entrar al clúster. En el **primer despliegue** del servicio en un ambiente (revisión 1 del workload), las tablas de pods y eventos se muestran expandidas.
+
+| Verificación | Falla (❌) | Revisar (⚠️) |
+|---|---|---|
+| Workload | Ninguna réplica lista, tag distinto al desplegado o Rollout `Degraded` | Rollout en pausa o réplicas incompletas |
+| Recursos y probes | — | Faltan requests de CPU o memoria, límite de memoria, readiness o liveness |
+| Pods | Sin pods, ninguno listo o en `CrashLoopBackOff`, `ImagePullBackOff`, `CreateContainerConfigError` | Pods sin Ready, reinicios u `OOMKilled` |
+| Distribución | — | Más de un pod y todos en el mismo nodo |
+| Service | Sin Service o sin endpoints listos | — |
+| Ingress | — | Ingress sin dirección asignada. El ingress canary de Argo Rollouts se muestra con su peso |
+| Config | — | — (informa si hay ConfigMap) |
+| Secretos | Volumen CSI no montado, Secret `<servicio>-secrets` ausente o con claves vacías | — |
+| Workload identity | El `client-id` del ServiceAccount no coincide con el del `SecretProviderClass` | Pod sin la etiqueta `azure.workload.identity/use` |
+| HPA | — | Sin métricas (metrics-server o `resources.requests`) |
+| PDB | — | 0 interrupciones permitidas: bloquea el drenado de nodos en un upgrade del AKS |
+| Namespace y cuota | — | Pod Security distinto de `restricted` o una `ResourceQuota` al 90 % o más |
+| Argo CD | — | Application distinta de `Synced/Healthy` |
+| Eventos | — | Eventos Warning del servicio en los últimos 15 minutos. Los *Startup probe failed* del arranque se informan aparte |
+
+Una **Falla** hace fallar el job y se salta el smoke test. Las advertencias no fallan el job, pero aparecen como anotaciones en el run. Para revisar los secretos a mano, ver [Validar los secretos](./config-y-secretos.md#validar-los-secretos).
 
 ## Rollback
 

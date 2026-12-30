@@ -77,6 +77,10 @@ health:
   liveness: /actuator/health/liveness
   readiness: /actuator/health/readiness
   startupTimeoutSeconds: 90
+  startupProbe:
+    initialDelaySeconds: 15
+    periodSeconds: 3
+    timeoutSeconds: 2
   livenessProbe:
     initialDelaySeconds: 0
     failureThreshold: 3
@@ -86,18 +90,20 @@ El chart crea tres probes HTTP sobre el puerto `http`:
 
 | Probe | Ruta | Para qué | Configuración |
 |---|---|---|---|
-| startup | `health.liveness` | Da tiempo a arrancar antes de activar liveness | Cada 5 s, hasta `startupTimeoutSeconds` (por defecto 60, entre 10 y 600) |
+| startup | `health.liveness` | Da tiempo a arrancar antes de activar liveness | `health.startupProbe.*` y `startupTimeoutSeconds` (por defecto 60, entre 10 y 600) |
 | liveness | `health.liveness` | Reinicia el contenedor si deja de responder | `health.livenessProbe.*` |
 | readiness | `health.readiness` | Saca el pod del balanceo mientras falle | `health.readinessProbe.*` |
 
 Valores por defecto de los ajustes finos:
 
-| Ajuste | liveness | readiness | Rango |
-|---|---|---|---|
-| `initialDelaySeconds` | 0 | 0 | 0 a 600 |
-| `periodSeconds` | 10 | 5 | 1 a 300 |
-| `timeoutSeconds` | 2 | 2 | 1 a 60 |
-| `failureThreshold` | 3 | 3 | 1 a 30 |
+| Ajuste | startup | liveness | readiness | Rango |
+|---|---|---|---|---|
+| `initialDelaySeconds` | 0 | 0 | 0 | 0 a 600 |
+| `periodSeconds` | 5 | 10 | 5 | 1 a 300 (startup: 1 a 60) |
+| `timeoutSeconds` | 1 | 2 | 2 | 1 a 60 |
+| `failureThreshold` | calculado | 3 | 3 | 1 a 30 |
+
+En la startup probe, `failureThreshold` no se configura: el chart lo calcula como `startupTimeoutSeconds / periodSeconds`, redondeado hacia arriba. Así `startupTimeoutSeconds` sigue siendo el tope de arranque aunque cambies el período (90 s cada 3 s = 30 intentos). `initialDelaySeconds` se suma a ese tope.
 
 Rutas por tecnología:
 
@@ -109,6 +115,8 @@ Rutas por tecnología:
 :::tip Arranque lento
 
 Si la app tarda en arrancar, sube `startupTimeoutSeconds` en lugar de `livenessProbe.initialDelaySeconds`: la startup probe solo espera lo necesario, y después liveness reacciona rápido.
+
+Si ves *Startup probe failed … connection refused* en los eventos de cada arranque, la app todavía no abrió el puerto en los primeros intentos. Es inofensivo mientras el pod llegue a Ready, pero ensucia los eventos y las alertas. Pon `startupProbe.initialDelaySeconds` cerca del tiempo de arranque normal (Spring Boot con JPA: 10 a 20 s) y un `periodSeconds` corto (2 o 3 s), para detectar el arranque apenas ocurre. `ms-products-tbd` usa 15 s, 3 s y `timeoutSeconds: 2`.
 
 :::
 
