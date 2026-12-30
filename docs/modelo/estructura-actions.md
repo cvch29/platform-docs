@@ -11,7 +11,7 @@ sidebar_class_name: badge-new
 
 | Carpeta | Pregunta que responde | Actions |
 |---|---|---|
-| `shared/` | ¿Qué necesita cualquier pipeline, sea del dominio que sea? | Acceso (`azure-login`, `hashicorp-vault-login`, `aks-connect`, `clean-dependency-config`, `setup-artifact-registry`, `setup-github-packages`, `dependency-cache`), control del pipeline (`actor-validate`, `repo-properties`, `build-task`, `changed-files`), configuración y secretos (`platform-config`, `platform-secrets-hv`, `platform-secrets-kv`, `load-secrets-hv`, `load-secrets-kv`, `load-vars`), utilidades (`github-api`, `notify-teams`) y `resolve/*` (sin uso, se conserva) |
+| `shared/` | ¿Qué necesita cualquier pipeline, sea del dominio que sea? | Acceso (`azure-login`, `hashicorp-vault-login`, `aks-connect`, `clean-dependency-config`, `setup-artifact-registry`, `setup-github-packages`, `dependency-cache`), control del pipeline (`actor-validate`, `repo-properties`, `service-profile`, `build-task`, `changed-files`), configuración y secretos (`platform-config`, `platform-secrets-hv`, `platform-secrets-kv`, `load-secrets-hv`, `load-secrets-kv`, `load-vars`), utilidades (`github-api`, `notify-teams`) y `resolve/*` (sin uso, se conserva) |
 | `quality/` | ¿El cambio cumple las reglas de calidad? | `pr-governance`, `commit-lint`, `pr-gate`, `sonar-scan`, `code-lint`, `workflow-lint`, `test-report`, `flaky-tests`, `tflint`, `terraform-docs` |
 | `security/` | ¿Es seguro? | SAST (`codeql-scan`, `codeql-stack`, `mobile-sast`), SCA y licencias (`sca-scan`, `license-check`), secretos (`secrets-scan`), contenedor y configuración (`container-scan`, `iac-scan`, `hadolint-config`, `checkov-scan`), supply chain (`sbom-sign`, `sbom-monitor`, `artifact-attest`, `artifact-verify`, `image-verify`), DAST (`dast-zap`, `dast-fortify-fod`, `dast-fortify-sc`), `scorecard` |
 | `release/` | ¿Qué versión es y cómo se libera? | `version-resolve`, `release-cut`, `release-tag`, `release-readiness`, `release-publish`, `tbd-cherry-pick` |
@@ -19,7 +19,7 @@ sidebar_class_name: badge-new
 | `iac/` | ¿Cómo se planifica y aplica la infraestructura? | `terraform`, `terraform-validate`, `terraform-policy`, `terraform-cost`, `terraform-cost-comment`, `terragrunt`, `terragrunt-setup`, `terragrunt-validate` |
 | `change-management/` | ¿Qué cambio y qué tickets acompañan al despliegue? | `ivanti-change-open`, `ivanti-change-approval`, `ivanti-change-close`, `jira-sync` |
 | `observability/` | ¿Qué se informa después del despliegue? | `dynatrace-deployment`, `dora-metrics` |
-| `testing-automation/` | ¿Funciona? | `karate-tests`, `k6-performance`, `kobiton-appium`, `e2e-mocks`, `contract-publish`, `contract-deploy` |
+| `testing-automation/` | ¿Funciona? | `karate-tests`, `newman-tests`, `k6-performance`, `kobiton-appium`, `e2e-mocks`, `contract-publish`, `contract-deploy` |
 | `chaos-engineering/` | ¿Resiste fallas? | `litmus-experiment`, `mobile-experiment` |
 | `platform-engineering/` | Herramientas de la propia plataforma | `js-actions-build`, `js-actions-publish`, `port-report` |
 | `self-service/` | Operaciones que piden los equipos en `platform-selfservice` | Repos, equipos, accesos, identidades, AKS, Functions, GitOps, reportes |

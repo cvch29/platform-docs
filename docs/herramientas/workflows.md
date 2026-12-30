@@ -22,7 +22,7 @@ sidebar_position: 6
 | `tool-argo-cd` | `argo-cd` | `rollout-extension` |
 | `tool-istio` | `all`, `istio-base`, `istio-cni`, `istiod`, `istio-ingress` | `self-signed-tls`, `host`, `path` |
 | `tool-argo-rollouts` | `argo-rollouts` | — |
-| `tool-monitoring` | `kube-prometheus-stack` | — |
+| `tool-monitoring` | `kube-prometheus-stack` (deshabilitado desde el 30-12-2026: ver [Observabilidad](./observabilidad.md)) | — |
 | `tool-kyverno` | `all`, `kyverno`, `kyverno-policies` | — |
 | `tool-k6` | `k6-operator` | — |
 | `tool-litmus` | `litmus` | — |

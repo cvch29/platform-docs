@@ -46,7 +46,7 @@ gitops/
 
 | Clúster | Overrides |
 |---|---|
-| dev | `kyverno` y `kyverno-policies` deshabilitados |
+| dev | `kyverno` y `kyverno-policies` deshabilitados; `k6-operator` y `litmus` habilitados (temporal, mientras no hay AKS de qa) |
 | qa | `k6-operator` y `litmus` habilitados |
 | prod | `autoSync: false` |
 | tools | `argo-rollouts` deshabilitado; `sonarqube` y `nexus` habilitados |

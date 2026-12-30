@@ -33,7 +33,7 @@ Diagramas editables en [Diagramas](./diagramas.md).
 | `platform-chaos-engineering` | Plantillas Litmus genéricas para APIs en AKS y experimentos móviles YAML (blackbox y whitebox) con su Chaos Policy Engine | — | — |
 | `mobile-chaos-sdk` | Chaos SDK para builds de testing (Android Kotlin y Swift Package de iOS): fallos de red, API y almacenamiento activados por una política firmada, con kill switch | — | — |
 
-`backend-api` no es un tipo de repo: son las actions de contrato (Spectral, oasdiff) y publicación en APIM que usan los microservicios y las funciones que exponen `api/openapi.yaml`.
+`backend-api` no es un tipo de repo: son las actions de contrato (Spectral, oasdiff) y publicación en APIM que usan los microservicios y las funciones que exponen `api/openapi.yml`.
 
 ## Principios
 

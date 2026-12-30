@@ -100,7 +100,7 @@ Dynatrace mide el servicio entero, así que durante el canary la métrica mezcla
 
 :::
 
-El chart guarda como ejemplo comentado (en `templates/analysistemplate.yaml`) las métricas de Prometheus que separan por versión con Istio o NGINX, por si algún clúster vuelve a tener kube-prometheus-stack.
+Configuración paso a paso para DevSecOps: [Observabilidad (Dynatrace)](../herramientas/observabilidad.md). El chart guarda como ejemplo comentado (en `templates/analysistemplate.yaml`) las métricas de Prometheus que separan por versión con Istio o NGINX, por si algún clúster vuelve a tener kube-prometheus-stack.
 
 :::note Sin tráfico, el análisis pasa
 
@@ -118,6 +118,7 @@ Después de `helm-deploy` o de la espera de Argo CD, el job **Deploy** corre `de
 |---|---|---|
 | Workload | Ninguna réplica lista, tag distinto al desplegado o Rollout `Degraded` | Rollout en pausa o réplicas incompletas |
 | Recursos y probes | — | Faltan requests de CPU o memoria, límite de memoria, readiness o liveness |
+| Rutas de probes | — | La ruta HTTP del readiness o el liveness del chart (`health.readiness`, `health.liveness`) no es la que expone el servicio según su perfil (por ejemplo `/actuator/health/readiness` en un Quarkus, que expone `/q/health/ready`). Corrige los values del chart |
 | Pods | Sin pods, ninguno listo o en `CrashLoopBackOff`, `ImagePullBackOff`, `CreateContainerConfigError` | Pods sin Ready, reinicios u `OOMKilled` |
 | Distribución | — | Más de un pod y todos en el mismo nodo |
 | Service | Sin Service o sin endpoints listos | — |

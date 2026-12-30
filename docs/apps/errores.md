@@ -19,6 +19,7 @@ Los values se validan en tres momentos:
 |---|---|---|
 | `helm/<archivo> no está permitido: helm/ solo admite values-dev.yml, values-qa.yml y values-prod.yml` | Un archivo distinto en `helm/`: `values.yaml` común, extensión `.yaml`, otro ambiente o subcarpeta | Seguir [Migrar los values de un repo al formato nuevo](./index.mdx#migrar-los-values-de-un-repo-al-formato-nuevo) |
 | `helm/<archivo> es un enlace simbólico: en helm/ solo van archivos` | Un enlace en `helm/` | Reemplazarlo por el archivo real |
+| `Renombra <archivo>.yaml a <archivo>.yml: en helm/, api/, apim/ y e2e/ plataforma solo acepta .yml` | Job `validation`: hay un `.yaml` en una de esas carpetas, que plataforma no leería | Renombrar el archivo a `.yml` (por ejemplo `api/openapi.yml`, `e2e/e2e.yml`) y las rutas que lo nombran, como `openapi-path` en los workflows del repo |
 | `Falta helm/values-<env>.yml (values del servicio por ambiente)` | Falta el archivo de un ambiente que el job renderiza (PR: dev, qa y prod) | Crear el archivo completo de ese ambiente |
 
 ## Errores del chart
