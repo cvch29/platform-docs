@@ -5,7 +5,7 @@ sidebar_position: 6
 ---
 
 :::info Referencia actual
-Esta página documenta la investigación y la prueba de OIDC con custom properties. La lista vigente de propiedades (`unidad`, `equipo`, `proyecto`, `dominio`, `stack`, `branching`, `sonar_quality_gate`) y sus claims está en [Custom properties del repo](/modelo/custom-properties).
+Esta página documenta la investigación y la prueba de OIDC con custom properties. La lista vigente de propiedades (`cp_vertical`, `cp_squad`, `cp_team`, `cp_technology`, `proyecto`, `sonar_quality_gate`) y sus claims está en [Custom properties del repo](/modelo/custom-properties).
 :::
 
 ## Qué ofrece hoy cada lado
@@ -16,7 +16,7 @@ Esta página documenta la investigación y la prueba de OIDC con custom properti
 - La inclusión la eligen los admins de la organización o del enterprise: por API (`POST /orgs/{org}/actions/oidc/customization/properties/repo`) o desde la página de configuración de OIDC en los settings de Actions. **Solo esa página está en public preview**; la API no.
 - El **subject** se puede personalizar con una plantilla de claims (`include_claim_keys`) a nivel organización o repo, usando el nombre completo de la claim. Ejemplo de la documentación: `"include_claim_keys": ["repo_property_workspace_id"]` produce `"sub": "repo_property_workspace_id:ws-abc123"`.
 - No está documentado en qué planes está disponible (la documentación habla de admins de organización y enterprise). Confirmarlo en la prueba.
-- Las custom properties de la organización ya existen: `equipo`, `proyecto` (texto), `unidad`, `dominio`, `stack`, `branching` (listas cerradas), **editables solo por la organización** (`github-org-custom-properties`). Esto importa: si un equipo pudiera cambiar su propia `tribu`, podría obtener acceso de otra tribu.
+- Las custom properties de la organización ya existen: `cp_vertical`, `cp_squad`, `cp_team`, `cp_technology` (listas cerradas) y `proyecto` (texto), **editables solo por la organización** (`github-org-custom-properties`). Esto importa: si un squad pudiera cambiar su propia `cp_vertical`, podría obtener acceso de otra vertical.
 
 **Entra ID**
 
@@ -76,4 +76,4 @@ Solo se imprime el payload (claims públicas del token), nunca el token ni la fi
 
 ## Resultado de la primera prueba (24-12-2026)
 
-Opción B probada en `app-saveio-android` (tribu `canales`): la claim `repo_property_tribu` aparece en el token, la plantilla por repo genera `repository_owner_id:192062919:repo_property_tribu:canales:environment:lab-dev` y una federated credential con ese subject permite el login sin mencionar el repo. Opción E también probada: con `job_workflow_ref` en el `sub`, solo el workflow reutilizable de `platform-workflows` obtiene la identidad; un workflow propio del repo con la misma tribu y environment es rechazado (`AADSTS700213`). Con `tribu` + `squad` en el `sub` (más `job_workflow_ref`), una credencial por squad da acceso solo desde el workflow central (sección 10.13 del laboratorio). Pendientes: otro squad, texto libre y `squad` vacío (10.13, pasos 6 a 8), prueba negativa de tribu, restricción de ramas del environment (control A), segundo repo de la misma tribu y reversión. Detalle completo en [oidc-lab-custom-properties.md](../laboratorios/saveio-preparacion.md).
+Opción B probada en `app-saveio-android` (tribu `canales`): la claim `repo_property_tribu` aparece en el token, la plantilla por repo genera `repository_owner_id:192062919:repo_property_tribu:canales:environment:lab-dev` y una federated credential con ese subject permite el login sin mencionar el repo. Opción E también probada: con `job_workflow_ref` en el `sub`, solo el workflow reutilizable de `platform-workflows` obtiene la identidad; un workflow propio del repo con la misma tribu y environment es rechazado (`AADSTS700213`). Con `tribu` + `squad` en el `sub` (más `job_workflow_ref`), una credencial por squad da acceso solo desde el workflow central (sección 10.13 del laboratorio). Pendientes: otro squad, texto libre y `squad` vacío (10.13, pasos 6 a 8), prueba negativa de tribu, restricción de ramas del environment (control A), segundo repo de la misma tribu y reversión. Detalle completo en [oidc-lab-custom-properties.md](../laboratorios/saveio-preparacion.md). Las propiedades de esa prueba (`tribu`, `squad`) se reemplazaron por `cp_vertical`, `cp_squad` o `cp_team` y `cp_technology`.

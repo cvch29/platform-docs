@@ -20,7 +20,7 @@ Repos de servicio, gobierno de GitHub, platform-workflows (orquestadores, job va
 
 ### 2 · Estrategia de branching
 
-TBD y GitFlow: ramas, merges y tags; el evento que dispara cada etapa; a dónde va el PR de un fix; ciclo de vida de los feature flags.
+Ramas, merges y tags (la parte de GitFlow es histórica: ya no se soporta); el evento que dispara cada etapa; a dónde va el PR de un fix; ciclo de vida de los feature flags.
 
 [![2 · Estrategia de branching](/img/diagramas/2-estrategia-de-branching.png)](pathname:///img/diagramas/2-estrategia-de-branching.png)
 
@@ -32,7 +32,7 @@ Workflows, orquestadores, jobs y ambientes por etapa, feedback del modelo y cher
 
 ### 4 · Flujo GitFlow
 
-develop, release, main, `workflow-prod.yml` manual con el tag certificado por QA, hotfix y back-merge.
+Histórico: GitFlow ya no se soporta. develop, release, main, `workflow-prod.yml` manual con el tag certificado por QA, hotfix y back-merge.
 
 [![4 · Flujo GitFlow](/img/diagramas/4-flujo-gitflow.png)](pathname:///img/diagramas/4-flujo-gitflow.png)
 
@@ -74,7 +74,7 @@ Matriz de dominios (stacks, prefijo, orquestadores, identidad de Azure), quién 
 
 ### 11 · Alta de punta a punta
 
-Los 8 pasos de la unidad al primer pipeline, errores típicos y bajas. Detalle en [Alta](/modelo/alta).
+Los 8 pasos de la vertical al primer pipeline, errores típicos y bajas. Detalle en [Alta](/modelo/alta).
 
 [![11 · Alta de punta a punta](/img/diagramas/11-alta-de-punta-a-punta.png)](pathname:///img/diagramas/11-alta-de-punta-a-punta.png)
 

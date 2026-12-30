@@ -6,7 +6,7 @@
   "link": {
     "type": "generated-index",
     "title": "Laboratorios",
-    "description": "Pruebas guiadas y su registro real: OIDC con custom properties en app-saveio-android.",
+    "description": "Pruebas guiadas y su registro real: OIDC con custom properties en app-saveio-android y sandbox de build y deploy en Azure.",
     "slug": "/laboratorios"
   }
 }

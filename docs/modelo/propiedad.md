@@ -1,71 +1,75 @@
 ---
-title: "Unidades, equipos y proyectos"
-sidebar_label: "Unidades y equipos"
+title: "Verticales, squads, teams y proyectos"
+sidebar_label: "Verticales y squads"
 sidebar_position: 1
 sidebar_class_name: badge-new
 ---
 
-Todo repositorio de la organización tiene un dueño, que se declara en dos niveles fijos: la **unidad** y el **equipo**. Ese par decide quién puede ejecutar y aprobar sus pipelines, qué identidad de Azure usan y qué Key Vault leen. El **proyecto** es opcional y solo informativo.
+Todo repositorio de la organización tiene un dueño, que se declara en dos niveles fijos: la **vertical** y el **squad o team**. Ese par, junto con la **technology**, decide quién puede ejecutar y aprobar sus pipelines, qué identidad de Azure usan y qué Key Vault leen. El **proyecto** es opcional y solo informativo.
 
-[![Modelo de propiedad: unidades, teams por rol, equipos y proyectos](/img/diagramas/9-modelo-de-propiedad.png)](pathname:///img/diagramas/9-modelo-de-propiedad.png)
+[![Modelo de propiedad: verticales, teams por rol, squads y proyectos](/img/diagramas/9-modelo-de-propiedad.png)](pathname:///img/diagramas/9-modelo-de-propiedad.png)
 
-## Los tres niveles
+## Los niveles
 
 | Nivel | Custom property | Qué es | Ejemplos | Interviene en |
 |---|---|---|---|---|
-| Unidad | `unidad` (lista cerrada) | Tribu de negocio o el CoE de ingeniería de software | `canales-digitales`, `canales-tradicionales`, `coe-ingenieria` | Equipos de GitHub, aprobaciones, identidad de Azure, Key Vault, allowlist de build |
-| Equipo | `equipo` (texto, kebab-case) | Squad de una tribu o equipo del CoE | `squad-onboarding`, `squad-agencias`, `arquitectura` | Identidad de Azure, reportes de propiedad, revisión de que el repo no se reasigne |
+| Vertical | `cp_vertical` (lista cerrada) | Tribu de negocio o CoE | `tribu-canales-digitales`, `tribu-datos`, `coe-cloud` | Equipos de GitHub, aprobaciones, identidad de Azure, Key Vault, allowlist de build, capa de configuración |
+| Squad | `cp_squad` (lista cerrada) | Squad de una tribu | `cash`, `bifrost`, `wetransfer` | Identidad de Azure, reportes de propiedad |
+| Team | `cp_team` (lista cerrada) | Equipo de un CoE o transversal | `apificacion` | Identidad de Azure, reportes de propiedad |
 | Proyecto | `proyecto` (texto, opcional) | Iniciativa temporal a la que pertenece el repo | `migracion-sap` | Solo reportes y el summary del pipeline |
 
+Un repo tiene `cp_squad` o `cp_team`, nunca los dos. La technology (`cp_technology`) y el dominio (prefijo del repo) se explican en [Custom properties](./custom-properties).
+
 :::info Por qué el proyecto no decide nada
-Los proyectos terminan y los repos siguen. Si el dueño fuera el proyecto, al cerrarlo habría que rehacer identidades, Key Vault y permisos. El dueño estable es el equipo; el proyecto es una etiqueta.
+Los proyectos terminan y los repos siguen. Si el dueño fuera el proyecto, al cerrarlo habría que rehacer identidades, Key Vault y permisos. El dueño estable es el squad o team; el proyecto es una etiqueta.
 :::
 
-## Unidades actuales
+## Verticales actuales
 
-Las define `platform-infrastructure/catalog/unidades.json` y la lista de valores permitidos de la custom property `unidad`.
+Las define `platform-infrastructure/catalog/verticales.json` y la lista de valores permitidos de la custom property `cp_vertical`.
 
-| Unidad | Tipo | Código | Nivel 2 | Etiquetas en el summary |
-|---|---|---|---|---|
-| `canales-digitales` | `tribu` | `cdig` | Squads | Unidad: canales-digitales · Equipo: squad-… |
-| `canales-tradicionales` | `tribu` | `ctra` | Squads | Unidad: canales-tradicionales · Equipo: squad-… |
-| `coe-ingenieria` | `coe` | `coe` | Equipos del CoE | Unidad: coe-ingenieria · Equipo: … |
+| Vertical | Código | Nivel 2 |
+|---|---|---|
+| `tribu-canales-digitales` | `cdig` | Squads |
+| `tribu-canales-tradicionales` | `ctra` | Squads |
+| `tribu-datos` | `dat` | Squads |
+| `coe-ing-ia` | `coeia` | Teams |
+| `coe-cloud` | `coecl` | Teams |
 
-- **`tipo`** distingue una tribu de negocio de un CoE. Hoy se usa en los tags de Azure (identidades y Key Vault) y en reportes.
 - **`codigo`** es el nombre corto (2 a 5 caracteres, sin guiones) que va en el nombre del Key Vault, porque un Key Vault admite como máximo 24 caracteres: `kv-cdig-android-prd`.
-- **`equipos`** son los squads o equipos que pueden pedir una identidad de Azure. Un equipo que no está en la lista no puede pedirla.
-- **`secrets_officer_group`** (opcional) es el grupo de Entra ID que administra los secretos de los Key Vault de la unidad. Sin él, solo DevSecOps los administra.
+- **`squads`** y **`teams`** son los que pueden pedir una identidad de Azure en esa vertical. Uno que no está en la lista no puede pedirla.
+- **`secrets_officer_group`** (opcional) es el grupo de Entra ID que administra los secretos de los Key Vault de la vertical. Sin él, solo DevSecOps los administra.
+- El tipo (`tribu` o `coe`) sale del prefijo del nombre de la vertical y se usa en los tags de Azure.
 
-```json title="platform-infrastructure/catalog/unidades.json"
+```json title="platform-infrastructure/catalog/verticales.json"
 {
-  "canales-digitales": {
-    "tipo": "tribu",
+  "tribu-canales-digitales": {
     "codigo": "cdig",
-    "equipos": ["squad-test"],
+    "squads": ["cash"],
+    "teams": [],
     "secrets_officer_group": "74f6e75b-45f4-47ff-ba18-733fd6f2c532"
   },
-  "canales-tradicionales": { "tipo": "tribu", "codigo": "ctra", "equipos": [] },
-  "coe-ingenieria": { "tipo": "coe", "codigo": "coe", "equipos": [] }
+  "coe-cloud": { "codigo": "coecl", "squads": [], "teams": ["apificacion"] }
 }
 ```
 
-## Equipos de GitHub: planos, por unidad y rol
+## Equipos de GitHub: planos, por vertical y rol
 
-No hay equipos por squad ni jerarquías. Cada unidad tiene tres equipos por rol, y hay tres equipos globales de plataforma.
+No hay equipos por squad ni jerarquías. Cada vertical tiene tres equipos por rol, y hay tres equipos globales de plataforma.
 
-| Equipo | Quién | Permiso en los repos de la unidad | Además |
+| Equipo | Quién | Permiso en los repos de la vertical | Además |
 |---|---|---|---|
-| `<unidad>-dev` | Desarrolladores | write | Puede ejecutar manualmente, prod y rollback de los repos de su unidad |
-| `<unidad>-dev-lt` | Líderes técnicos | write | Dueño de `*` en CODEOWNERS: su aprobación es obligatoria en los PRs |
-| `<unidad>-qa` | QA | write | Reviewer del environment `release-approval` (sign-off de QA, crea el tag final) |
+| `<vertical>-dev` | Desarrolladores | write | Puede ejecutar manualmente, prod y rollback de los repos de su vertical |
+| `<vertical>-dev-lt` | Líderes técnicos | write | Dueño de `*` en CODEOWNERS: su aprobación es obligatoria en los PRs |
+| `<vertical>-qa` | QA | write | Reviewer del environment `release-approval` (sign-off de QA, crea el tag final) |
 | `security-glb` | Seguridad | write | Su aprobación cuenta en los PRs |
 | `operator-glb` | Operación | read | Reviewer de `prod-approval`; puede ejecutar prod y rollback de cualquier repo |
 | `devsecops-glb` | Plataforma | admin | Dueño de `.github/`, `Dockerfile`, `helm/` y `renovate.json` en CODEOWNERS; bypass de merge de PR |
 
-Los nombres de los equipos globales se pueden cambiar con las variables de organización `PLATFORM_ADMIN_TEAM`, `PLATFORM_SECURITY_TEAM` y `PLATFORM_OPERATOR_TEAM`.
+Ej. `tribu-canales-digitales-dev`. Los nombres de los equipos globales se pueden cambiar con las variables de organización `PLATFORM_ADMIN_TEAM`, `PLATFORM_SECURITY_TEAM` y `PLATFORM_OPERATOR_TEAM`.
 
 :::warning Alcance del rol
-Quien está en `<unidad>-dev` actúa sobre **todos** los repos de la unidad, no solo los de su squad. La separación por equipo existe en la identidad de Azure (acceso a AKS, ACR, APIM y Functions), no en los permisos de GitHub.
+Quien está en `<vertical>-dev` actúa sobre **todos** los repos de la vertical, no solo los de su squad. La separación por squad o team existe en la identidad de Azure (acceso a AKS, ACR, APIM y Functions), no en los permisos de GitHub.
 :::
 
 ## Quién puede hacer qué
@@ -73,66 +77,67 @@ Quien está en `<unidad>-dev` actúa sobre **todos** los repos de la unidad, no 
 | Acción | Quién |
 |---|---|
 | Push a una rama y abrir PR | Cualquiera con write en el repo |
-| Aprobar un PR | `<unidad>-dev-lt` (CODEOWNERS) y, si la variable `PLATFORM_REQUIRED_REVIEWERS` lo pide, otros equipos (ej. `{unidad}-qa`, `security-glb`) |
-| Ejecutar un workflow manualmente (`workflow_dispatch`) | `<unidad>-dev`, `-dev-lt` o `-qa`, `operator-glb` o `devsecops-glb` |
+| Aprobar un PR | `<vertical>-dev-lt` (CODEOWNERS) y, si la variable `PLATFORM_REQUIRED_REVIEWERS` lo pide, otros equipos (ej. `{vertical}-qa`, `security-glb`) |
+| Ejecutar un workflow manualmente (`workflow_dispatch`) | `<vertical>-dev`, `-dev-lt` o `-qa`, `operator-glb` o `devsecops-glb` |
 | Ejecutar prod o rollback | Igual que el anterior; los bots nunca |
-| Sign-off de QA (`release-approval`) | `<unidad>-qa` o `devsecops-glb` |
+| Sign-off de QA (`release-approval`) | `<vertical>-qa` o `devsecops-glb` |
 | Aprobar prod (`prod-approval`) | `operator-glb` o `devsecops-glb` |
-| Cambiar la unidad o el equipo de un repo | Solo el self-service (las custom properties las editan actores de la organización, no los admins del repo) |
+| Cambiar la vertical, el squad o el team de un repo | Solo el self-service (las custom properties las editan actores de la organización, no los admins del repo) |
 
-La validación la hace `shared/actor-validate` en el job `validation` de cada pipeline, con la unidad que lee `shared/repo-properties`. Si el repo no declara unidad, se exige maintain o admin.
+La validación la hace `shared/actor-validate` en el job `validation` de cada pipeline, con la vertical que lee `shared/repo-properties`. Si el repo no declara `cp_vertical`, se exige maintain o admin.
 
 ## Ejemplos completos
 
-### Squad de una tribu: app iOS de Canales Digitales
+### Squad de una tribu: app iOS
 
 ```text
-unidad=canales-digitales  equipo=squad-onboarding  dominio=mobile  stack=ios  branching=tbd
+cp_vertical=tribu-canales-digitales  cp_squad=cash  cp_technology=ios
 ```
 
 | Pieza | Valor |
 |---|---|
-| Repo | `app-onboarding-ios` |
-| Equipos con acceso | `canales-digitales-dev`, `-dev-lt`, `-qa` + globales |
-| Identidad de dev | `id-gh-canales-digitales-squad-onboarding-mobile-ios-dev` |
+| Repo | `app-cash-ios` (prefijo `app-` → dominio `mobile`) |
+| Equipos con acceso | `tribu-canales-digitales-dev`, `-dev-lt`, `-qa` + globales |
+| Identidad de dev | `id-gh-tribu-canales-digitales-cash-ios-dev` |
 | Key Vault de dev | `kv-cdig-ios-dev` |
-| Clave en `AZURE_GH_IDENTITIES` | `canales-digitales/squad-onboarding/mobile/ios/dev` |
+| Clave en `AZURE_GH_IDENTITIES` | `tribu-canales-digitales/cash/ios/dev` |
 
-### Squad de otra tribu: microservicio de Canales Tradicionales
+### Team de un CoE: API
 
 ```text
-unidad=canales-tradicionales  equipo=squad-agencias  dominio=backend-ms  stack=java  branching=gitflow
+cp_vertical=coe-cloud  cp_team=apificacion  cp_technology=openapi
 ```
 
 | Pieza | Valor |
 |---|---|
-| Repo | `ms-agencias` |
-| Identidad de dev | `id-gh-canales-tradicionales-squad-agencias-backend-ms-dev` (una para todos los stacks de `backend-ms`) |
-| Key Vault de dev | `kv-ctra-ms-dev` |
+| Repo | `api-clientes` (prefijo `api-` → dominio `backend-api`) |
+| Identidad de dev | `id-gh-coe-cloud-apificacion-openapi-dev` |
+| Key Vault de dev | `kv-coecl-api-dev` |
+| Clave en `AZURE_GH_IDENTITIES` | `coe-cloud/apificacion/openapi/dev` |
 
-### Equipo del CoE con proyecto
+### Librería con proyecto
 
 ```text
-unidad=coe-ingenieria  equipo=arquitectura  proyecto=framework-resiliencia  dominio=library  stack=maven
+cp_vertical=coe-ing-ia  cp_team=…  proyecto=framework-resiliencia  cp_technology=maven
 ```
 
-Las librerías no tienen identidad de Azure. El summary muestra `Proyecto: framework-resiliencia`; al terminar el proyecto, el repo sigue siendo de `coe-ingenieria/arquitectura`.
+Las librerías (`lib-`) no tienen identidad de Azure. El summary muestra `proyecto: framework-resiliencia`; al terminar el proyecto, el repo sigue siendo del mismo team.
 
 ## Cómo se agrega
 
 | Qué | Cómo |
 |---|---|
-| Una unidad nueva | PR a `catalog/unidades.json` (`tipo`, `codigo` único, `equipos`, `secrets_officer_group`) y agregar el valor a la custom property `unidad` en `github-org-custom-properties` (`platform-actions/self-service/github-org-custom-properties/src/plan.ts`). Después, crear sus tres equipos con `github-team-create` |
-| Un equipo nuevo en una unidad | PR a `catalog/unidades.json` (lista `equipos`). No hace falta crear equipos de GitHub: los equipos son por unidad |
-| Un proyecto | Nada: se escribe en el campo `proyecto` al crear o adoptar el repo |
+| Una vertical nueva | PR a `catalog/verticales.json` (`codigo` único, `squads`, `teams`, `secrets_officer_group`) y agregar el valor a `cp_vertical` en `github-org-custom-properties` (`platform-actions/self-service/github-org-custom-properties/src/plan.ts`). Después, crear sus tres equipos con `github-team-create` |
+| Un squad o team nuevo | PR a `catalog/verticales.json` (lista `squads` o `teams`) y agregar el valor a `cp_squad` o `cp_team` en `plan.ts` y a las opciones de `github-repo-create` / `github-repo-adopt`. No hace falta crear equipos de GitHub: son por vertical |
+| Un proyecto | Nada: se escribe en el campo `proyecto` del repo |
 | Personas en un equipo | `github-team-members` (`add` / `remove`) en `platform-selfservice` |
 
 ## Preguntas frecuentes
 
-**¿Un repo puede ser de dos unidades?** No. Si dos unidades comparten un componente, el dueño es una y la otra pide acceso con `github-repo-access`.
+**¿Un repo puede ser de dos verticales?** No. Si dos verticales comparten un componente, el dueño es una y la otra pide acceso con `github-repo-access`.
 
-**¿Qué pasa si un equipo cambia de unidad?** Se mueve en `catalog/unidades.json`, se readoptan sus repos con `github-repo-adopt` y se pide la identidad nueva con `github-identity`. La identidad vieja se da de baja después.
+**¿Qué pasa si un squad cambia de vertical?** Se mueve en `catalog/verticales.json`, se readoptan sus repos con `github-repo-adopt` (o se cambia `cp_vertical` por API) y se pide la identidad nueva con `github-identity`. La identidad vieja se da de baja después.
 
-**¿Por qué los nombres de Terraform siguen diciendo `tribus`?** La carpeta `stacks/tribus`, la capa `tribus` y el resource group `rg-tribus-<env>` conservan el nombre a propósito: renombrarlos movería o recrearía el state de Terraform. Por dentro todo usa unidad y equipo.
+**¿Por qué los nombres de Terraform siguen diciendo `tribus`?** La carpeta `stacks/tribus`, la capa `tribus` y el resource group `rg-tribus-<env>` conservan el nombre a propósito: renombrarlos movería o recrearía el state de Terraform. Por dentro todo usa vertical, squad o team y technology.
 
-Relacionado: [Custom properties](./custom-properties), [Identidades por unidad](../seguridad/identidades-por-tribu), [Alta de repos e identidades](./alta).
+Relacionado: [Custom properties](./custom-properties), [Identidades por vertical](../seguridad/identidades-por-tribu), [Alta de repos e identidades](./alta).

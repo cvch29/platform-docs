@@ -16,7 +16,9 @@ Pasos para dejar la plataforma operativa en una organización nueva: placeholder
 | vars | `SONAR_HOST_URL` (https; `SONAR_ALLOW_HTTP=true` acepta http de forma temporal, con warning en cada análisis), `PLATFORM_APP_CLIENT_ID`, `PLATFORM_CHARTS_REF`, `PLATFORM_TESTING_REF`, `PLATFORM_CHAOS_REF` | todas |
 | vars | `RUNNER_LINUX` (default `ubuntu-24.04`), `PLATFORM_ADMIN_TEAM` (default `devsecops-glb`), `PLATFORM_OPERATOR_TEAM` (default `operator-glb`), `PIPELINE_TRUSTED_BOTS` (default `renovate[bot],dependabot[bot]`) | todas |
 | vars | `ARTIFACT_PROVIDER` (`nexus` \| `jfrog` \| `azure-artifacts`; vacía = repos públicos), `ARTIFACT_URL` (https; `ARTIFACT_ALLOW_HTTP=true` acepta http de forma temporal en Nexus y JFrog, con warning), `ARTIFACT_REPOSITORY` (repositorio o feed, acepta `{type}`; cada workflow pasa su `technology`) | builds, quality y security de backend, librerías y mobile |
-| vars | `ARTIFACT_PUBLISH_REPOSITORY` (Maven hosted de las librerías Android, ej. `maven-releases`), `ARTIFACT_RAW_REPOSITORY` (raw hosted de los XCFramework iOS, ej. `ios-binaries`), `IOS_SPECS_REPOSITORY` (repo de Specs de CocoaPods; default `platform-ios-specs`) | librerías android · ios |
+| vars | `ARTIFACT_PUBLISH` (`github` por defecto \| `nexus`): destino de las librerías maven, gradle y npm. Con `nexus` exige `ARTIFACT_PROVIDER=nexus` y publica en `ARTIFACT_PUBLISH_REPOSITORY` (maven, gradle) o `ARTIFACT_NPM_PUBLISH_REPOSITORY` (npm, ej. `npm-hosted`) | librerías maven · gradle · npm |
+| vars | `DEPLOY_MODE` (`helm` por defecto \| `gitops`): quién despliega los microservicios en AKS. `helm`: el pipeline hace `helm upgrade` (Argo Rollouts sigue manejando el canary) · `gitops`: Argo CD sincroniza. A nivel de organización vale para todos; una variable del repo lo cambia para ese servicio | `backend-ms-aks-deploy` |
+| vars | `ARTIFACT_PUBLISH_REPOSITORY` (Maven hosted de las librerías, ej. `maven-releases`), `ARTIFACT_RAW_REPOSITORY` (raw hosted de los XCFramework iOS, ej. `ios-binaries`), `IOS_SPECS_REPOSITORY` (repo de Specs de CocoaPods; default `platform-ios-specs`) | librerías android · ios |
 | secrets | `ARTIFACT_USERNAME`, `ARTIFACT_PASSWORD` (Azure Artifacts: PAT con Packaging Read). También pueden venir de `secrets-hv` / `secrets-kv` con esos nombres de variable | ídem |
 | vars | `ACR_LOGIN_SERVER`, `ACR_LOGIN_SERVER_PROD` (vacía = el mismo ACR), `AKS_RESOURCE_GROUP_{DEV,QA,PROD}`, `AKS_CLUSTER_NAME_{DEV,QA,PROD}` (en la org = AKS por defecto; un microservicio que despliega en otro AKS define las suyas en el repo, que tienen prioridad) | backend-ms |
 | vars | `FUNC_RESOURCE_GROUP_{DEV,QA,PROD}`, `APIM_RESOURCE_GROUP`, `APIM_NAME_PREFIX` | backend-fun / APIs |
@@ -47,11 +49,25 @@ Pasos para dejar la plataforma operativa en una organización nueva: placeholder
 | vars (platform-selfservice) | `SELFSERVICE_AZURE_IDENTITIES` (JSON `{"dev","qa","prod","ci"}` con IDs de user-assigned identities), `FUNC_SERVICE_PLAN_{DEV,QA,PROD}`, `SECURITY_ALERTS_SLA` | autoservicio de Azure y reportes |
 | secrets (**environment `prod`** de cada repo) | `AZURE_CLIENT_ID`, `AZURE_SUBSCRIPTION_ID`; en móvil, las credenciales de tienda pueden moverse aquí | prod |
 
-5. Environments en cada servicio: `dev`, `qa`, `release` (sign-off de QA: reviewers `<unidad>-qa`; crea el tag final), `prod` (reviewers `operator-glb`, deployment refs: `main` y tags `v*`). `validation` falla si falta el del ambiente destino (`github-repo-create` de `platform-selfservice` los crea).
-   Custom properties `unidad` y `equipo` en cada repo (o topics `unidad-*`/`equipo-*`): definen quién puede ejecutar manual, prod y rollback. La GitHub App de plataforma necesita además **Members: read** (organización) y **Custom properties: read** (repositorio). Detalle en [Propiedad](/modelo/propiedad) y [Custom properties del repo](/modelo/custom-properties); el orden completo de alta está en [Alta](/modelo/alta).
-6. Azure OIDC: federated credentials por rama/ambiente (`main`, `develop`, `release/*`, `hotfix/*`, tags `v*`, `environment:prod`). La identidad de qa/dev de Functions necesita `listKeys` sobre la Function App (llave de función para Karate).
-7. GitHub App de plataforma: contents read en repos de plataforma, contents write en `platform-gitops-aks`, pull-requests write en repos GitFlow (back-merge). Se crea como código con `platform-selfservice/github-apps/create-app.py --app platform --owner <org>`, que guarda `PLATFORM_APP_ID` (variable) y `PLATFORM_APP_PRIVATE_KEY` (secret) sin copiar y pegar.
-8. Branch protection: check requerido **`PR / PR gate`** con **"Require branches to be up to date"** (strict: dev/release no vuelven a probar), CODEOWNERS, commits firmados. Los repos creados con `platform-selfservice` ya lo traen. Topics de repo para Port: `stack-<stack>` y `branching-<tbd|gitflow>`.
+5. Environments en cada servicio: `dev`, `qa`, `release` (sign-off de QA: reviewers `<vertical>-qa`; crea el tag final), `prod` (reviewers `operator-glb`, deployment refs: `main` y tags `v*`). `validation` falla si falta el del ambiente destino (`github-repo-create` de `platform-selfservice` los crea).
+   Custom properties `cp_vertical`, `cp_squad` o `cp_team` y `cp_technology` en cada repo, y nombre con prefijo de dominio (`ms-`, `fun-`, `api-`, `app-`, `lib-`…): definen quién puede ejecutar manual, prod y rollback, qué orquestador le corresponde y qué identidad de Azure usa. La GitHub App de plataforma necesita además **Members: read** (organización) y **Custom properties: read** (repositorio). Detalle en [Propiedad](/modelo/propiedad) y [Custom properties del repo](/modelo/custom-properties); el orden completo de alta está en [Alta](/modelo/alta).
+6. Azure OIDC: federated credentials por rama/ambiente (`main`, `release/*`, tags `v*`, `environment:prod`). La identidad de qa/dev de Functions necesita `listKeys` sobre la Function App (llave de función para Karate).
+7. GitHub App de plataforma: contents read en repos de plataforma, contents write en `platform-gitops-aks`. Se crea como código con `platform-selfservice/github-apps/create-app.py --app platform --owner <org>`, que guarda `PLATFORM_APP_ID` (variable) y `PLATFORM_APP_PRIVATE_KEY` (secret) sin copiar y pegar.
+8. Branch protection: check requerido **`PR / PR gate`** con **"Require branches to be up to date"** (strict: dev/release no vuelven a probar), CODEOWNERS, commits firmados. Los repos creados con `platform-selfservice` ya lo traen. Topics de repo para Port: `stack-<stack>`.
+
+## Mirror Nexus y GitHub Packages
+
+Nexus es el mirror de todo lo externo: con `ARTIFACT_PROVIDER=nexus`, Maven, Gradle, npm, pip y Go resuelven por Nexus (`ARTIFACT_REPOSITORY`, ej. `{type}-group`) y `setup-artifact-registry` quita del repo cualquier otro repositorio. Los paquetes internos publicados en GitHub Packages **no pasan por Nexus**: se descargan directo de GitHub con `setup-github-packages`, que va después de `setup-artifact-registry` y se suma a lo que dejó, cuando existe el secret de organización `GH_PACKAGES_TOKEN`:
+
+| Ecosistema | Configuración que agrega `setup-github-packages` |
+|---|---|
+| Maven | `~/.m2/settings.xml`: mirror `*,!github` hacia Nexus y repositorio `github` = `https://maven.pkg.github.com/<org>/*` (después de Nexus) |
+| Gradle | init script propio (`~/.gradle/init.d/platform-github-packages.gradle`): repositorio `githubPackages` (mismo URL) después del registro |
+| npm | `~/.npmrc`: `@<org>:registry=https://npm.pkg.github.com/` con el token; el resto por Nexus |
+
+`GH_PACKAGES_TOKEN` es un PAT (classic) con `read:packages` de un usuario con lectura en los repos de las librerías (GitHub Packages Maven no acepta tokens fine-grained y el `GITHUB_TOKEN` de un repo no lee paquetes Maven de otro). Los workflows se lo pasan a `setup-github-packages` (input `token`) en todos los jobs que configuran Maven, Gradle o npm. Sin el secret, solo se usa Nexus. Con `ARTIFACT_PROVIDER=none`, `setup-github-packages` deja Central + GitHub Packages (perfil `platform-github`).
+
+Dónde se publica cada librería maven, gradle, npm o android lo decide `ARTIFACT_PUBLISH`: `github` (por defecto) o `nexus` (`maven-releases` / `npm-hosted`); ios siempre usa el raw hosted del registro. Con `github`, el paquete npm debe tener el scope del owner (`@<org>/<paquete>`). dev solo empaqueta (`-dev.N` no se publica); qa publica `-rc.N`, que es release, así que el repositorio hosted no necesita snapshots.
 
 ## Sobre `secrets: inherit`
 
@@ -59,7 +75,7 @@ Se usa a pedido, **solo** en dos saltos: caller del servicio → orquestador y o
 
 - Los workflows de dominio (build, deploy, release, testing, distribute) **no** heredan: reciben solo los secretos que declaran.
 - Los secretos de producción son de **environment** `prod` (no de repo/org) y solo los lee un job con `environment: prod` y aprobación.
-- `shared-validation` falla temprano si falta un secreto requerido por la familia y nunca imprime valores.
+- `shared-validation` comprueba los secretos que requiere el dominio del repo, en un step común y uno por dominio ([Configuración por dominio](/repos/platform-workflows#configuración-por-dominio)); por ahora avisa con un warning sin bloquear, y nunca imprime valores.
 - Los orquestadores están fijados a tag inmutable (`@main`) y protegidos por CODEOWNERS de DevSecOps; zizmor exige `ref-pin` en `cvch29/*` y `hash-pin` en terceros.
 - Cada línea `secrets: inherit` lleva `# zizmor: ignore[secrets-inherit]`: la excepción queda explícita y auditable, y la regla sigue bloqueando cualquier otro uso que aparezca en un PR.
 

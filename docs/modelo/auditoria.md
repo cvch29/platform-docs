@@ -29,7 +29,7 @@ Revisión completa de diciembre de 2026 sobre los 286 workflows de todos los rep
 | `backend-ms-aks-build` | Usa `runs-on: ${{ inputs.runner }}` como el de OCP |
 | Rollback de apps nativas | Sin el input `platform`, que tenía una sola opción |
 | 42 callers de apps | Permisos ajustados exactamente a su orquestador |
-| `github-oidc-subject` | Claims `repo_property_unidad` y `repo_property_equipo` |
+| `github-oidc-subject` | Claims `repo_property_cp_vertical`, `repo_property_cp_squad` o `repo_property_cp_team` y `repo_property_cp_technology` |
 | Job `iac` de `quality-backend-ms` | Renombrado a `helm` (valida el chart, no infraestructura) |
 
 ## Avisos que quedan a propósito

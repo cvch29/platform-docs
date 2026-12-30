@@ -65,7 +65,7 @@ Además del schema, Kyverno valida en el clúster:
 | Política | Exige |
 |---|---|
 | `platform-workload-standards` | `requests` y `limits` de CPU y memoria; `readinessProbe` y `livenessProbe` HTTP |
-| `platform-images` | Imágenes del ACR corporativo; tag `vX.Y.Z`, `vX.Y.Z-rc.N` o `vX.Y.Z-dev.N` |
+| `platform-images` | Imágenes de un ACR aprobado (variable `registries` de la política; en el pipeline `helm-validate` suma el `ACR_LOGIN_SERVER` del build); tag `vX.Y.Z`, `vX.Y.Z-rc.N` o `vX.Y.Z-dev.N` |
 | `platform-verify-images` | Firma Cosign keyless y SBOM SPDX del job `build` de `platform-workflows` |
 | `platform-standard-labels` | Etiquetas `app.kubernetes.io/name`, `version`, `part-of` y `platform.mi-org.io/team` |
 | `platform-pod-security` | Sin acceso al host, no root, `readOnlyRootFilesystem`, `capabilities.drop: [ALL]`, sin token automático |

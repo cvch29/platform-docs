@@ -7,20 +7,20 @@ sidebar_class_name: badge-new
 
 Cada repo de aplicación tiene hasta cinco workflows cortos (seis en las apps móviles, con `workflow-feat.yml`) que solo llaman a su orquestador de `platform-workflows`. Toda la lógica, la configuración y los secretos viven en la plataforma; el repo declara lo mínimo.
 
-Diagramas de los flujos: [TBD](pathname:///img/diagramas/3-flujo-tbd.png), [GitFlow](pathname:///img/diagramas/4-flujo-gitflow.png), [análisis de PR](pathname:///img/diagramas/5-analisis-de-pr.png) y [despliegue por dominio](pathname:///img/diagramas/6-despliegue-por-dominio.png). Todos en [Diagramas](/empezar/diagramas).
+Diagramas de los flujos: [TBD](pathname:///img/diagramas/3-flujo-tbd.png), [análisis de PR](pathname:///img/diagramas/5-analisis-de-pr.png) y [despliegue por dominio](pathname:///img/diagramas/6-despliegue-por-dominio.png). Todos en [Diagramas](/empezar/diagramas).
 
 ## Los workflows
 
 | Archivo | Evento | Orquestador | Qué hace |
 |---|---|---|---|
-| `workflow-pr.yml` | `pull_request` a la rama de integración y a `release/**` (GitFlow también `hotfix/**`), nocturno (`schedule`) y manual | `workflow-<dominio>-pr` | Validación, PR lint, calidad, seguridad y PR gate |
-| `workflow-dev.yml` | `push` a la rama de integración y manual | `workflow-<dominio>-dev` | Build y despliegue en dev |
-| `workflow-qa.yml` | `push` a `release/**` (GitFlow también `hotfix/**`) y manual | `workflow-<dominio>-qa` | rc, despliegue en qa, gates y sign-off de QA |
+| `workflow-pr.yml` | `pull_request` a `main` y a `release/**`, nocturno (`schedule`) y manual | `workflow-<dominio>-pr` | Validación, PR lint, calidad, seguridad y PR gate |
+| `workflow-dev.yml` | `push` a `main` y manual | `workflow-<dominio>-dev` | Build y despliegue en dev |
+| `workflow-qa.yml` | `push` a `release/**` y manual | `workflow-<dominio>-qa` | rc, despliegue en qa, gates y sign-off de QA |
 | `workflow-prod.yml` | Manual con `release-tag: vX.Y.Z` | `workflow-<dominio>-prod` | Build del tag certificado, aprobación, despliegue y Release |
 | `workflow-rollback.yml` | Manual con motivo | `workflow-<dominio>-rollback` | Vuelve a la versión anterior (las librerías no tienen) |
 | `workflow-feat.yml` | Manual desde una rama `feat/*`, `feature/*` o `fix/*`, con destino `dev` o `qa` | `workflow-mobile-<stack>-feat` | Solo mobile: compila firmado y publica en Firebase App Distribution (Android) o TestFlight (iOS) |
 
-La rama de integración es `main` en TBD y `develop` en GitFlow. `shared-validation` comprueba la rama contra la propiedad `branching` del repo.
+Todos los repos usan Trunk-Based Development: la rama de integración es `main`. GitFlow ya no se soporta.
 
 ## Plantilla
 
@@ -65,7 +65,7 @@ Los desarrolladores de apps móviles pueden probar el APK o el IPA de su rama an
 
 | Regla | Detalle |
 |---|---|
-| Quién puede ejecutarlo | Un miembro de un equipo de la unidad dueña, operación o plataforma (`actor-validate`) |
+| Quién puede ejecutarlo | Un miembro de un equipo de la vertical dueña, operación o plataforma (`actor-validate`) |
 | Ramas | Solo `feat/*`, `feature/*` y `fix/*`. Desde otra rama, `shared-validation` falla |
 | Versión | La misma X.Y.Z que dev, con etiqueta `vX.Y.Z-feat.N` en el summary y en las notas de Firebase (incluyen la rama). No crea tags ni Releases |
 | Build number | El mismo número creciente de todos los pipelines: no choca con los builds de dev, qa ni prod |
@@ -86,7 +86,7 @@ GitHub ejecuta la versión de `workflow-feat.yml` de la rama elegida. Una rama c
 - **`secrets: inherit`.** Es la única excepción a los secretos explícitos: los orquestadores reparten a cada job solo los secretos que necesita.
 - **Permisos exactos.** El job `pipeline` concede exactamente lo que pide su orquestador (tabla de abajo). Si concede menos, el run falla con *The nested job is requesting X, but is only allowed Y*; si concede más, es privilegio de sobra.
 - **Siempre `@main`.** Los orquestadores se versionan en la rama principal de `platform-workflows`.
-- **Sin `dominio` ni `stack` como inputs.** Salen de las custom properties.
+- **Sin `dominio` ni `stack` como inputs.** El dominio sale del prefijo del nombre del repo y el stack de la custom property `cp_technology`.
 
 ## Permisos e inputs requeridos por orquestador
 
@@ -145,7 +145,8 @@ Generada desde los orquestadores. *Inputs* es el total de inputs que acepta (los
 | `The nested job '…' is requesting 'id-token: write', but is only allowed 'none'` | Al caller le falta un permiso | Agregarlo según la tabla |
 | `require-owner debe ser true\|false` o `Unexpected input(s) 'tribu'` | Se pusheó `platform-actions` sin `platform-workflows` | Pushear `platform-workflows` |
 | `the claim 'repo_property_…' cannot be null or empty` | La plantilla del subject pide una propiedad que el repo no tiene | Fijar la propiedad o cambiar la plantilla (`github-identity` → `subject`) |
-| `El repo es dominio X (custom property) y está llamando a un workflow de Y` | El repo llama al orquestador de otro dominio | Corregir el caller o la custom property `dominio` |
+| `El repo es dominio X (prefijo del nombre) y está llamando a un workflow de Y` | El repo llama al orquestador de otro dominio | Corregir el caller o el nombre del repo |
+| `El nombre del repo no tiene un prefijo de dominio conocido` | El repo no empieza con `ms-`, `mic-`, `fun-`, `fn-`, `api-`, `app-` o `lib-` | Renombrar el repo |
 | `AADSTS700213` | El subject del token no coincide con ninguna federated credential | Aplicar infra antes que el subject, o revisar las custom properties |
 
-Relacionado: [Custom properties](./custom-properties), [Auditoría de workflows y actions](./auditoria).
+Relacionado: [Custom properties](./custom-properties), [Variables y secretos de los pipelines](./config-pipelines), [Auditoría de workflows y actions](./auditoria).

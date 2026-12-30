@@ -25,7 +25,7 @@ Todos los microservicios de AKS se despliegan con el chart `microservice-base` d
 
 ## De dónde salen los values
 
-Argo CD combina cuatro capas. Si una clave aparece en varias, **gana la última**.
+Argo CD (`deployer: gitops`) y `helm-deploy` (`deployer: helm`) combinan las mismas cuatro capas en el mismo orden. Si una clave aparece en varias, **gana la última**.
 
 ```mermaid
 flowchart LR
@@ -55,15 +55,34 @@ Además de los values, cada servicio tiene un `app.yaml` en `platform-gitops-aks
 
 :::warning Las listas se reemplazan, no se combinan
 
-Helm combina los mapas clave por clave, pero **una lista del archivo posterior reemplaza a la anterior completa**. Si `values-prod.yaml` define `secrets`, `ingress.paths` o `rollout.steps`, esa lista es la única que vale en prod: no se suma a la de `values.yaml`.
+Helm combina los mapas clave por clave, pero **una lista del archivo posterior reemplaza a la anterior completa**. Si `values-prod.yaml` define `secrets`, `ingress.paths` o `rollout.steps`, esa lista es la única que vale en prod: no se suma a la de `values.yaml`. Lo mismo pasa con la capa 4: `secrets: []` en el GitOps del ambiente deja al servicio sin secretos aunque `values-<env>.yaml` los defina.
 
 :::
+
+### Ejemplo: misma clave en el servicio y en GitOps
+
+```yaml title="helm/values-dev.yaml (capa 3)"
+rollout:
+  analysisEnabled: true
+  steps:
+    - setWeight: 25
+    - pause: { duration: 1m }
+```
+
+```yaml title="platform-gitops-aks/envs/dev/<servicio>/values.yaml (capa 4)"
+rollout:
+  analysisEnabled: false
+```
+
+Resultado en dev: `analysisEnabled: false`, porque la capa 4 gana, y los `steps` del servicio se mantienen, porque `rollout` es un mapa y se combina clave por clave.
+
+GitOps solo sobrescribe claves del servicio cuando el clúster lo exige. Por ejemplo, `analysisEnabled: false` en un clúster sin Prometheus ni Dynatrace, o `traffic.provider: nginx` en un AKS sin Istio. Lo que decide el servicio para todo un ambiente va en `values-<env>.yaml`: si lo pones en GitOps, el equipo no lo ve en su repo y no viaja con la versión.
 
 ## Qué define cada quién
 
 | Bloque | Servicio | Pipeline | DevSecOps |
 |---|---|---|---|
-| `service`, `health`, `traffic.provider`, `rollout` | Sí | — | — |
+| `service`, `health`, `traffic.provider`, `rollout` | Sí | — | Solo si el clúster lo exige (p. ej. `rollout.analysisEnabled: false` sin Prometheus) |
 | `resources`, `config`, `secrets`, `ingress` | Sí, por ambiente | — | — |
 | `image.tag` | — | Sí, en cada despliegue | — |
 | `platform.*` | — | — | Sí, por ambiente |

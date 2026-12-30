@@ -10,7 +10,7 @@ La prueba se hizo en un repo real, `cvch29/app-saveio-android` (tribu `canales`)
 
 | Pieza de saveio-android | Usa el token OIDC | Riesgo mientras la plantilla del repo está cambiada |
 |---|---|---|
-| `workflow-dev` (push a `main`) | Sí: GCP Workload Identity Federation (Firebase App Distribution) y atestaciones. Azure no: `secrets-provider` por defecto es `hv` | Si el WIF de GCP filtra por `sub`, la distribución falla |
+| `workflow-dev` (push a `main`) | Sí: GCP Workload Identity Federation (Firebase App Distribution) y atestaciones. Azure no: `SECRETS_PROVIDER` por defecto es `hv` | Si el WIF de GCP filtra por `sub`, la distribución falla |
 | `workflow-pr` (PR y nocturno 05:25 UTC) | Sí, en algunos jobs | Ídem |
 | `workflow-qa` (push a `release/**`) y `workflow-prod` | Sí | Ídem |
 
