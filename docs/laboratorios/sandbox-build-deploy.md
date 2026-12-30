@@ -272,6 +272,50 @@ El resumen del job muestra la tabla *Progreso del rollout*. Si el pod nuevo no l
 
 Un **rerun** de la misma versión solo muestra `paso completo`: la plantilla del pod no cambia y Argo Rollouts no tiene nada que desplegar. Cada prueba del canary necesita una versión nueva.
 
+### Verificación post-deploy
+
+Al terminar el deploy, el step **Deploy checks** (`delivery/deploy-checks`) revisa el servicio en el clúster y deja la tabla *Verificación post-deploy* en el resumen del job. Solo lee el clúster, nunca muestra valores de secretos y corre aunque el deploy haya fallado. En el primer despliegue del servicio en el sandbox, las tablas de pods y eventos se muestran expandidas.
+
+Resultado esperado para `ms-products-tbd` en el sandbox (ejemplo):
+
+| Verificación | Estado | Detalle |
+|---|---|---|
+| Workload | ✅ OK | Rollout `Healthy`, 2/2 réplicas listas, imagen `ms-products-tbd:v1.2.4-dev.65`, paso 6/6 |
+| Probes | ✅ OK | startup hasta 105 s (15 s + 30 intentos cada 3 s), readiness si, liveness si |
+| Pods | ✅ OK | 2/2 pods Running y Ready, 0 reinicios |
+| Distribución | ✅ OK | 2 pods en 2 nodo(s) |
+| Service | ✅ OK | `ms-products-tbd` (80/http) con 2 endpoint(s) listos |
+| Ingress | ✅ OK | `ms-products-tbd` host `ms-products-tbd.dev.mi-dominio.internal` → IP de NGINX |
+| Ingress canary | ℹ️ Info | `ms-products-tbd-ms-products-tbd-canary` peso 0% |
+| Montaje ms-products-tbd | ✅ OK | azure: montado en 2 pod(s) |
+| Secret ms-products-tbd-secrets | ✅ OK | 1 clave(s) con valor: PRODUCTS_TEST_SECRET (no se muestran valores) |
+| Workload identity | ✅ OK | ServiceAccount `ms-products-tbd` con el client-id del `values.yml` |
+| Eventos | ℹ️ Info | Fallos de startup probe durante el arranque |
+
+Cómo leerla:
+
+- **❌ Falla** hace fallar el job y se salta el smoke test. **⚠️ Revisar** solo deja una anotación en el run.
+- **Rol de cada pod**, en la tabla *Pods*: **canary** (revisión nueva mientras el canary avanza), *estable* (la que recibe el tráfico) o *anterior (bajando)* (revisión vieja que Argo Rollouts todavía no eliminó). Los conteos de réplicas y la distribución por nodo solo consideran la revisión actual.
+- **Ingress canary con nombre repetido:** Argo Rollouts lo nombra `<rollout>-<ingress>-canary` y no se puede cambiar. Es esperado.
+- **Eventos de startup probe:** son normales mientras la app arranca. Si salen muchos, sube `health.startupProbe.initialDelaySeconds` en `helm/values-dev.yml`.
+- **Advertencias típicas del sandbox:**
+  - *Distribución*, si los dos pods quedan en el mismo nodo;
+  - *PDB*, con una sola réplica: bloquea el drenado de nodos;
+  - *HPA sin métricas*, en los primeros minutos después de crear el clúster.
+
+  Ninguna impide probar el servicio.
+
+Para practicar, provoca una falla y mira qué fila la detecta. Deshaz el cambio al terminar:
+
+| Qué cambias | Fila que falla | Mensaje |
+|---|---|---|
+| Un `clientId` inexistente en `envs/dev/<servicio>/values.yml` | Montaje, Secret y Pods | Montado en 0 pods; Secret ausente; pods en `ContainerCreating` |
+| Quitas la IP del AKS del firewall del Key Vault | Montaje y Secret | Evento `FailedMount` con *403 ForbiddenByConnection* |
+| Un `keyVaultSecret` que no existe en `helm/values-dev.yml` | Montaje y Secret | Evento `FailedMount` con *SecretNotFound* |
+| Un tag de imagen inexistente | Workload y Pods | `ImagePullBackOff`; el deploy vuelve a la versión anterior y el tag no coincide |
+
+Para revisar los secretos a mano, ver [Validar los secretos](#validar-los-secretos).
+
 ## 7. Probar el servicio
 
 ```bash
@@ -297,6 +341,8 @@ kubectl -n <namespace> get events --sort-by=.lastTimestamp | tail -20
 | Pod nuevo `Pending`, evento `Insufficient cpu`, Rollout `RolloutAborted … timed out progressing` | Un solo nodo de 2 vCPU | `./create-aks.sh --subscription "$SUB" --acr "$ACR" --nodes 2 --apply` (escala el clúster existente) |
 | Kyverno `platform-images`: *Las imágenes deben venir del ACR corporativo* | El registry del sandbox no está en la política | `ACR_LOGIN_SERVER` en GitHub (build) y `platform.registry` en el GitOps (deploy) |
 | `helm lint`: *additional properties 'analysisEnabled' not allowed* | El chart de `main` de `platform-charts` aún no tiene la clave | Publica primero `platform-charts` y luego el GitOps |
+| *Deploy checks* falla en *Secret …-secrets*: *No existe* | El volumen CSI no se montó (identidad, credencial federada, red del Key Vault o nombre del secreto) | Eventos `FailedMount` en la misma tabla; ver [Validar los secretos](../apps/config-y-secretos.md#validar-los-secretos) |
+| *Deploy checks* falla en *Workload*: *Se esperaba el tag …* | El deploy falló y `helm rollback` volvió a la revisión anterior | El error real está en el step *Helm deploy*, arriba en el mismo job |
 | Rollout `Degraded` en el primer ciclo, `pods nuevos 0` | Quedó abortado por un intento anterior con la misma imagen | El deploy lo reintenta solo una vez por job (`status.abort: false`) |
 | `conflict with "rollouts-controller" using v1: .spec.selector` | Server-side apply de Helm 4 contra el selector que maneja Argo Rollouts | `helm-deploy` usa `--server-side=false`; actualiza `platform-actions` |
 | Pod en `ContainerCreating`, evento *failed to mount secrets store objects* | No existe el Key Vault de `platform.keyVault.name`, o falta el secreto | `create-kv.sh --apply --secret <nombre>` (paso 3) |

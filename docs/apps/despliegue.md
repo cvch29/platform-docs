@@ -116,7 +116,7 @@ Después de `helm-deploy` o de la espera de Argo CD, el job **Deploy** corre `de
 | Argo CD | — | Application distinta de `Synced/Healthy` |
 | Eventos | — | Eventos Warning del servicio en los últimos 15 minutos. Los *Startup probe failed* del arranque se informan aparte |
 
-Una **Falla** hace fallar el job y se salta el smoke test. Las advertencias no fallan el job, pero aparecen como anotaciones en el run. Para revisar los secretos a mano, ver [Validar los secretos](./config-y-secretos.md#validar-los-secretos).
+La tabla de pods indica el rol de cada uno: **canary**, *estable* o *anterior (bajando)*. Una **Falla** hace fallar el job y se salta el smoke test. Las advertencias no fallan el job, pero aparecen como anotaciones en el run. Para revisar los secretos a mano, ver [Validar los secretos](./config-y-secretos.md#validar-los-secretos).
 
 ## Rollback
 

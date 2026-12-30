@@ -25,9 +25,89 @@ El ambiente sale del pipeline: dev → `desarrollo`, qa → `calidad`, prod → 
 
 - El service principal se declara en `secrets-hv/backend-ms.yml`, `backend-fun.yml` y `backend-api.yml`, en el path `apps-integradas/plataforma/azure` del mount de cada ambiente (keys `client_id`, `client_secret`, `tenant_id`, `subscription_id`). Una capa más específica puede reemplazarlo para una vertical o una app.
 - Un solo service principal por ambiente con los permisos que necesitan los pipelines (push a ACR, AKS, Functions, APIM). Con `hv` no hacen falta `AZURE_CLIENT_ID_CI/DEV/QA` ni `AZURE_CLIENT_SECRET_*`.
-- Los jobs que no cargan secretos (deploy, pruebas, chaos) leen solo para el login los secretos de plataforma con `shared/platform-azure-login`.
+- Con `hv`, cada job lee Vault en un step propio antes del login: ver [Login con Vault en los workflows](#login-con-vault-en-los-workflows).
 - Si falta alguno de los cuatro valores, el login falla con el nombre de los que faltan.
 - Los workflows de plataforma y autoservicio no cambian: siguen con `AZURE_AUTH_TYPE`.
+
+### Login con Vault en los workflows
+
+`shared/platform-azure-login` solo hace el login. No hace checkout ni lee Vault: con `hv` toma `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID` y `AZURE_SUBSCRIPTION_ID` del entorno del job. Esos valores los deja antes `shared/platform-secrets-hv`, que el workflow llama como un step propio.
+
+```mermaid
+flowchart LR
+  A[Checkout platform config<br/>sparse secrets-hv] --> B[Platform secrets · HashiCorp Vault<br/>platform-secrets-hv]
+  B --> C[Clean platform config]
+  C --> D[Azure login<br/>platform-azure-login]
+  D --> E[AKS, Functions, APIM o ACR]
+```
+
+| Step | Cuándo corre | Qué hace |
+|---|---|---|
+| *Checkout platform config* | Solo con `hv` | Baja `platform-workflows` en `.platform-config`, solo la carpeta `secrets-hv`, en la rama de `PLATFORM_CONFIG_REF` (por defecto `main`) y sin dejar credenciales |
+| *Platform secrets · HashiCorp Vault* | Solo con `hv` | Resuelve las [capas](#capas) del tipo y la app, hace login AppRole en Vault, exporta los secretos enmascarados (entre ellos el service principal) y revoca el token |
+| *Platform secrets · Key Vault* | Solo con `kv`, en los workflows de regresión, performance y chaos (`testing-backend-*`, `chaos-backend-ms`), igual que en el deploy | Login OIDC y carga de los secretos de `secrets-kv` del tipo y la app. En ese caso el checkout también baja `secrets-kv` |
+| *Clean platform config* | Siempre, con `hv` o `kv` | Borra `.platform-config`, aunque un step anterior haya fallado |
+| *Azure login* | Siempre | Con `hv`, login con el service principal del entorno. Con `kv` o `none`, login OIDC con `client-id` o la identidad de `AZURE_GH_IDENTITIES` |
+
+Ejemplo, de `testing-backend-ms-regression.yml`:
+
+```yaml
+- name: Checkout platform config
+  if: inputs.secrets-provider == 'hv'
+  uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  with:
+    repository: ${{ github.repository_owner }}/platform-workflows
+    ref: ${{ vars.PLATFORM_CONFIG_REF || 'main' }}
+    token: ${{ secrets.GH_TOKEN }}
+    path: .platform-config
+    persist-credentials: false
+    sparse-checkout: secrets-hv
+
+- name: Platform secrets · HashiCorp Vault
+  if: inputs.secrets-provider == 'hv'
+  uses: cvch29/platform-actions/shared/platform-secrets-hv@main
+  with:
+    app-config: ${{ inputs.app-config || github.event.repository.name }}
+    type: backend-ms
+    environment: ${{ inputs.environment == 'qa' && 'calidad' || 'desarrollo' }}
+    vault-url: ${{ vars.VAULT_URL }}
+    vault-prefix: ${{ vars.VAULT_PREFIX }}
+    vault-role-id: ${{ secrets.VAULT_ROLE_ID }}
+    vault-secret-id: ${{ secrets.VAULT_SECRET_ID }}
+
+- name: Clean platform config
+  if: always() && inputs.secrets-provider == 'hv'
+  run: rm -rf .platform-config
+
+- name: Azure login
+  uses: cvch29/platform-actions/shared/platform-azure-login@main
+  with:
+    secrets-provider: ${{ inputs.secrets-provider }}
+    client-id: ${{ secrets.AZURE_CLIENT_ID }}
+    tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+    subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+    identities: ${{ vars.AZURE_GH_IDENTITIES }}
+```
+
+Qué pasa cada workflow a `platform-secrets-hv`:
+
+| Workflow | `type` | `environment` |
+|---|---|---|
+| `testing-backend-ms-regression`, `testing-backend-ms-performance`, `chaos-backend-ms` | `backend-ms` | Regresión: `desarrollo` o `calidad`. Performance y chaos: `calidad` |
+| `testing-backend-fun-regression`, `testing-backend-fun-performance` | `backend-fun` | Regresión: `desarrollo` o `calidad`. Performance: `calidad` |
+| `backend-fun-deploy` | `backend-fun` | `desarrollo`, `calidad` o `produccion` |
+| `backend-api-deploy`, `backend-api-publish` | `backend-api` | `desarrollo`, `calidad` o `produccion` |
+| `backend-ms-aks-build`, `backend-ms-ocp-build`, `backend-ms-aks-deploy` | `backend-ms` | El del build o el deploy. Estos workflows ya leían Vault para los secretos de la app y además bajan `env-vars` y `secrets-kv` en el mismo checkout |
+
+- **`app-config` vacío = el nombre del repo.** Así se lee también la capa `apps/<repo>.yml`, que puede reemplazar el service principal para una app.
+- **El step de Vault exporta todos los secretos del tipo y la app**, no solo el service principal. Quedan enmascarados en el log y disponibles para los steps siguientes del job, igual que en el build.
+- **Una lectura por job.** Cada job que necesita Azure lee Vault una vez. Si el job ya lo leyó antes (por ejemplo, el deploy de microservicios), el login no lo vuelve a leer: usa lo que está en el entorno.
+- **`kv` o `none`:** los tres primeros steps no corren y el login es OIDC.
+- **Workflow nuevo con login a Azure:** copia los cuatro steps en ese orden. Sin el step de Vault, el login falla con *el job no leyó Vault*.
+
+:::info Cambio del 30-12-2026
+Hasta esta fecha, `platform-azure-login` hacía el checkout y leía Vault por dentro, con los inputs `app-config`, `type`, `environment`, `github-token`, `config-ref` y `vault-*`. Esos inputs ya no existen: si un workflow propio los pasa, GitHub solo avisa *Unexpected input*, pero el login falla con `hv` porque nadie lee Vault. Agrega los tres steps de arriba antes del login y deja en el login solo `secrets-provider`, `client-id`, `tenant-id`, `subscription-id` e `identities`.
+:::
 
 ## Capas
 
@@ -274,6 +354,8 @@ Los nombres de Key Vault, los paths y las URLs de los ejemplos son ilustrativos.
 | `El AppRole no tiene permiso para leer …` (warning) | La política del AppRole del ambiente no cubre ese path | Agregar `<ambiente>/data/<path>` a la política |
 | `La key <key> no existe en <ambiente>/<path>: no se cargó <VARIABLE>` (warning) | El path existe, pero no tiene esa key | Agregar la key al path o corregir `key` en el archivo; el resto de variables del path sí se carga y aparece en la tabla del log |
 | `Login en HashiCorp Vault: <motivo>` (error del paso *HashiCorp Vault login*; el job falla) | No se pudo autenticar en Vault (URL, `VAULT_ROLE_ID` / `VAULT_SECRET_ID`, red, TLS o AppRole), incluso después de los reintentos si el error era de red o 5xx | Revisar el motivo según [Login y token de Vault](#login-y-token-de-vault) |
+| `SECRETS_PROVIDER=hv: el job no leyó Vault` (error del paso *Azure login*) | El workflow no tiene el step *Platform secrets · HashiCorp Vault* antes del login, o ese step no corrió | Agregar los steps de [Login con Vault en los workflows](#login-con-vault-en-los-workflows) |
+| `SECRETS_PROVIDER=hv: faltan AZURE_CLIENT_SECRET …` (error del paso *Azure login*) | Vault se leyó, pero las capas del tipo no declaran el service principal o el path no tiene esas keys | Declarar `apps-integradas/plataforma/azure` en una capa que aplique al repo (`secrets-hv/<tipo>.yml`, `<tipo>-<vertical>-<technology>.yml` o `apps/<app>.yml`) y crear las keys en Vault |
 | `No existe <env-vars\|secrets-hv\|secrets-kv>/<archivo> en platform-workflows` (warning) | Esa capa no tiene archivo | Normal si la capa no se usa; se sigue con la siguiente |
 | `El Key Vault <nombre> no existe (su nombre no resuelve en DNS)` (warning) | El Key Vault declarado no está creado o el nombre está mal escrito | Crearlo o corregir `keyvault.name`/`names`; mientras tanto, el job sigue con los demás Key Vaults y sin esas variables |
 | `La identidad no tiene permiso para leer secretos de …` (warning) | La identidad del ambiente no tiene *Key Vault Secrets User* en ese Key Vault | Asignar el rol; el job sigue con los demás |
