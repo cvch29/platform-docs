@@ -122,7 +122,7 @@ Los scripts `pre-request` y `test` de la colección son JavaScript que corre en 
 
 | Situación | Resultado |
 |---|---|
-| Un escenario falla | El step *Smoke test* (o *Karate tests*) falla. El resumen del job lista los features con fallas y los reportes quedan como artifact por 14 días |
+| Un escenario falla | El step *Smoke test* (o *Karate tests*) falla. El summary del job muestra: totales, una tabla por feature, cada escenario con falla (archivo y línea, paso y error) y, plegados, todos los escenarios con su resultado. El reporte HTML queda como artifact por 14 días |
 | La carpeta del servicio no existe, pero hay suite común | Corre solo la común y el log avisa: *No existe services/ms-x en platform-testing-automation: crea la carpeta con las pruebas @smoke del servicio* |
 | Ni carpeta del servicio ni suite común | Falla antes de correr Maven: *No hay pruebas para correr* |
 | Corrió pero no ejecutó ningún escenario con la etiqueta pedida | Falla: *No se ejecutó ningún escenario @smoke en services/…*. Pasa con un servicio que solo tiene la suite común y corre `@regression`, porque la común no tiene escenarios de regresión |

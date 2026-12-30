@@ -109,6 +109,24 @@ Las reglas son de plataforma (`platform-actions/security/dast-zap/rules.tsv`). E
 
 Las excepciones se piden a DevSecOps. El reporte (`report.html` y `report.json`) queda en el artifact `zap-api-<run_id>-<attempt>` durante 30 días.
 
+## Qué muestra el summary del job
+
+**ZAP** (API y baseline):
+
+- **Tabla del escaneo.** Objetivo, contrato usado (publicado o del repo), versión de ZAP, alertas por riesgo, bloqueantes y alertas ignoradas por las reglas de plataforma.
+- **Tabla de alertas.** Riesgo, regla, acción (`FAIL`, `WARN` o `IGNORE`), instancias y CWE. Las bloqueantes van primero.
+- **Detalle plegado de cada alerta no ignorada.** Descripción, solución, confianza, referencias y hasta 10 instancias (método, URL, parámetro y evidencia).
+
+**Fortify ScanCentral DAST** (con colección o con settings):
+
+- **Tabla del escaneo.** Nombre e id, objetivo, colección, aplicación y versión, estado del escaneo y de la publicación, requests, duración y enlace a los hallazgos de la versión en SSC.
+- **Hallazgos por severidad**, si ScanCentral los informa.
+- **Resumen del escaneo** de ScanCentral, plegado y sin tokens.
+
+El summary también sale si el escaneo falla o no termina, con el último estado conocido.
+
+**Fortify on Demand** es asíncrono: el summary solo confirma que el escaneo se inició, y los resultados quedan en FoD.
+
 ## Varios AKS
 
 El DAST no instala nada en los clústeres. ZAP corre en un contenedor en el runner (`sonar-01`) y ataca el servicio desde afuera, como lo haría un usuario. Con varios AKS, lo que importa es que el escáner llegue al servicio:
