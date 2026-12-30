@@ -15,8 +15,7 @@ Las custom properties son la única fuente de verdad de un repo: quién es su du
 | `cp_squad` | single select | `cash` · `bifrost` · `wetransfer` · `intiverso` · `urpipro` | Una de las dos | Ownership | `repo_property_cp_squad` |
 | `cp_team` | single select | `apificacion` | Una de las dos | Ownership | `repo_property_cp_team` |
 | `cp_technology` | single select | `java` · `nodejs` · `golang` · `python` · `android` · `ios` · `react-native` · `maven` · `gradle` · `npm` · `openapi` · `terraform` · `none` | Sí | Componente | `repo_property_cp_technology` |
-| `proyecto` | texto (kebab-case) | iniciativa temporal | No | Ownership (solo si tiene valor) | No |
-| `sonar_quality_gate` | single select | Quality Gates de SonarQube (ej. `QG-Mobile`, `QG_Backend`) | No | Calidad | No |
+| `cp_sonar_quality_gate` | single select | Quality Gates de SonarQube (`QG-Mobile`, `QG_Backend`, `QG-Library`, `QG-API`) | No | Calidad | No |
 
 `cp_squad` y `cp_team` son excluyentes: un repo pertenece a un squad o a un team, nunca a los dos. Si tiene ambas, `shared/repo-properties` lo advierte y la identidad de Azure no se resuelve.
 
@@ -48,7 +47,7 @@ Todas se definen con `values_editable_by: org_actors`: solo el self-service las 
 | `shared/platform-config` · `platform-secrets-kv` · `platform-secrets-hv` | `cp_vertical`, `cp_technology` + dominio | Capa de configuración `<tipo>-<vertical>-<technology>.yml` |
 | Token OIDC de GitHub | `cp_vertical`, `cp_squad` o `cp_team`, `cp_technology` | Subject de la federated credential: elige la identidad de Azure |
 | `shared/azure-login` | Claims del token | Arma la clave `<vertical>/<squad o team>/<technology>/<env>` y busca el client ID en `AZURE_GH_IDENTITIES` |
-| `quality/sonar-scan` | `sonar_quality_gate` | Asigna el Quality Gate al proyecto de SonarQube |
+| `quality/sonar-scan` | `cp_sonar_quality_gate` | Asigna el Quality Gate al proyecto de SonarQube; sin valor, mantiene el actual |
 
 ## Así se ve en el pipeline
 
@@ -60,7 +59,7 @@ El primer paso de cada job `validation` publica una tabla como esta:
 | | cp_squad | cash |
 | Componente | cp_technology | android |
 | | dominio | mobile (prefijo `app-`) |
-| Calidad | sonar_quality_gate | QG-Mobile |
+| Calidad | cp_sonar_quality_gate | QG-Mobile |
 
 Las propiedades que no son de plataforma aparecen al final, en **Otras**.
 
@@ -68,7 +67,7 @@ Las propiedades que no son de plataforma aparecen al final, en **Otras**.
 
 | Momento | Herramienta |
 |---|---|
-| Repo nuevo | `github-repo-create` (platform-selfservice): pide vertical, squad o team, proyecto, dominio (prefijo) y technology |
+| Repo nuevo | `github-repo-create` (platform-selfservice): pide vertical, squad o team, dominio (prefijo) y technology |
 | Repo existente sin dueño | `github-repo-adopt` (solo plataforma) |
 | Esquema de la organización | `github-org-custom-properties`: crea las propiedades y agrega valores; nunca quita valores ni propiedades |
 | Cambio puntual o masivo | API `PATCH /orgs/{org}/properties/values` con un token de la organización |
@@ -107,5 +106,7 @@ El cambio es un corte directo: los pipelines ya no leen las propiedades anterior
 | `dominio` | Prefijo del nombre del repo |
 | `stack` | `cp_technology` |
 | `branching` | Sin uso: todos los repos usan Trunk-Based Development |
+| `sonar_quality_gate` | `cp_sonar_quality_gate` |
+| `proyecto` | Sin uso: borrar |
 
-Las propiedades anteriores se borran a mano en *Settings → Custom properties* cuando ningún repo ni plantilla de subject las use. Ver el [runbook de migración](./migracion).
+Las propiedades anteriores se borran a mano en *Settings → Custom properties* cuando ningún repo ni plantilla de subject las use. Antes de borrar `sonar_quality_gate`, copia su valor a `cp_sonar_quality_gate` en cada repo: sin valor, `sonar-scan` deja el Quality Gate que el proyecto ya tiene en SonarQube. Ver el [runbook de migración](./migracion).

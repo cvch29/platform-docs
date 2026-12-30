@@ -97,7 +97,7 @@ Los workflows de chaos y de pruebas de carga y regresión siguen con su identida
 |---|---|
 | `codigo` de la vertical en minúscula, sin guiones, de 2 a 5 caracteres | `kv-<codigo>-android-prd` no puede pasar de 24 caracteres |
 | No se da de baja la última identidad de una vertical en un ambiente | El Key Vault tiene `prevent_destroy` y la protección de purga reserva su nombre 90 días |
-| Verticales, squads y teams nuevos: PR a `catalog/verticales.json` (`codigo` corto, `squads`, `teams`, `secrets_officer_group` opcional) y al valor permitido de `cp_vertical`, `cp_squad` o `cp_team` | El squad o team tiene que pertenecer a la vertical; las custom properties no lo garantizan. `proyecto` es informativo y no entra en la identidad |
+| Verticales, squads y teams nuevos: PR a `catalog/verticales.json` (`codigo` corto, `squads`, `teams`, `secrets_officer_group` opcional) y al valor permitido de `cp_vertical`, `cp_squad` o `cp_team` | El squad o team tiene que pertenecer a la vertical; las custom properties no lo garantizan |
 | Technology nueva: `catalog/tecnologias.json` (`key_vault`, `grants`) y valor permitido de `cp_technology` | `workflows-self-service-github-org-custom-properties` agrega el valor sin quitar los existentes |
 | Solo los actores de la organización editan las custom properties | Quien cambia `cp_vertical`, `cp_squad`, `cp_team` o `cp_technology` de un repo cambia sus accesos en Azure |
 

@@ -89,7 +89,8 @@ Con team, `repo_property_cp_team` en lugar de `repo_property_cp_squad`.
 
 ## 10. Limpieza
 
-- Borrar a mano las custom properties `unidad`, `equipo`, `dominio` y `stack` en *Settings → Custom properties*, cuando ninguna plantilla de subject las use.
+- Copiar el valor de `sonar_quality_gate` a `cp_sonar_quality_gate` en cada repo que lo tenga.
+- Borrar a mano las custom properties `unidad`, `equipo`, `dominio`, `stack`, `proyecto` y `sonar_quality_gate` en *Settings → Custom properties*, cuando ninguna plantilla de subject las use.
 - Quitarlas del opt-in OIDC:
 
   ```sh

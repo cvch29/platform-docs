@@ -56,7 +56,6 @@ Agregarlo a la lista `squads` o `teams` de su vertical y al valor permitido de `
 |---|---|---|
 | `vertical` | `tribu-canales-digitales` | `cp_vertical` |
 | `squad` / `team` | `cash` / `ninguno` | Excluyentes: uno de los dos en `ninguno` |
-| `proyecto` | `migracion-sap` | Opcional |
 | `dominio` | `mobile` | Define el prefijo: `ms-`, `fun-`, `api-`, `app-`, `lib-`, `iac-` |
 | `technology` | `ios` | `cp_technology`, válida para el dominio |
 | `name` | `cash-ios` | Sin prefijo: queda `app-cash-ios` |

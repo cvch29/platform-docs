@@ -5,7 +5,7 @@ sidebar_position: 6
 ---
 
 :::info Referencia actual
-Esta página documenta la investigación y la prueba de OIDC con custom properties. La lista vigente de propiedades (`cp_vertical`, `cp_squad`, `cp_team`, `cp_technology`, `proyecto`, `sonar_quality_gate`) y sus claims está en [Custom properties del repo](/modelo/custom-properties).
+Esta página documenta la investigación y la prueba de OIDC con custom properties. La lista vigente de propiedades (`cp_vertical`, `cp_squad`, `cp_team`, `cp_technology`, `cp_sonar_quality_gate`) y sus claims está en [Custom properties del repo](/modelo/custom-properties).
 :::
 
 ## Qué ofrece hoy cada lado
@@ -16,7 +16,7 @@ Esta página documenta la investigación y la prueba de OIDC con custom properti
 - La inclusión la eligen los admins de la organización o del enterprise: por API (`POST /orgs/{org}/actions/oidc/customization/properties/repo`) o desde la página de configuración de OIDC en los settings de Actions. **Solo esa página está en public preview**; la API no.
 - El **subject** se puede personalizar con una plantilla de claims (`include_claim_keys`) a nivel organización o repo, usando el nombre completo de la claim. Ejemplo de la documentación: `"include_claim_keys": ["repo_property_workspace_id"]` produce `"sub": "repo_property_workspace_id:ws-abc123"`.
 - No está documentado en qué planes está disponible (la documentación habla de admins de organización y enterprise). Confirmarlo en la prueba.
-- Las custom properties de la organización ya existen: `cp_vertical`, `cp_squad`, `cp_team`, `cp_technology` (listas cerradas) y `proyecto` (texto), **editables solo por la organización** (`github-org-custom-properties`). Esto importa: si un squad pudiera cambiar su propia `cp_vertical`, podría obtener acceso de otra vertical.
+- Las custom properties de la organización ya existen: `cp_vertical`, `cp_squad`, `cp_team`, `cp_technology` y `cp_sonar_quality_gate` (listas cerradas), **editables solo por la organización** (`github-org-custom-properties`). Esto importa: si un squad pudiera cambiar su propia `cp_vertical`, podría obtener acceso de otra vertical.
 
 **Entra ID**
 

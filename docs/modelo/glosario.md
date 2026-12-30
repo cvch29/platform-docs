@@ -8,7 +8,6 @@ sidebar_position: 8
 |---|---|
 | **Vertical** | Dueño de primer nivel de un repo: tribu de negocio (`tribu-canales-digitales`, `tribu-datos`…) o CoE (`coe-ing-ia`, `coe-cloud`). Custom property `cp_vertical` |
 | **Squad / Team** | Dueño de segundo nivel, excluyentes: squad de una tribu (`cp_squad`) o team de un CoE o transversal (`cp_team`) |
-| **Proyecto** | Iniciativa temporal, solo informativa. Custom property `proyecto` |
 | **Tipo de vertical** | `tribu` o `coe`, según el prefijo del nombre de la vertical |
 | **Código de vertical** | Nombre corto de 2 a 5 letras que va en el nombre del Key Vault (`cdig`, `ctra`, `coecl`), en `catalog/verticales.json` |
 | **Dominio** | Tipo de componente, derivado del prefijo del repo: `ms-`/`mic-` → `backend-ms`, `fun-`/`fn-` → `backend-fun`, `api-` → `backend-api`, `app-` → `mobile`, `lib-` → `library`, `db-` → `database`. Coincide con las carpetas `domains/` de `platform-actions` |

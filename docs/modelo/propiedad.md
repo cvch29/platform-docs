@@ -1,13 +1,13 @@
 ---
-title: "Verticales, squads, teams y proyectos"
+title: "Verticales, squads y teams"
 sidebar_label: "Verticales y squads"
 sidebar_position: 1
 sidebar_class_name: badge-new
 ---
 
-Todo repositorio de la organización tiene un dueño, que se declara en dos niveles fijos: la **vertical** y el **squad o team**. Ese par, junto con la **technology**, decide quién puede ejecutar y aprobar sus pipelines, qué identidad de Azure usan y qué Key Vault leen. El **proyecto** es opcional y solo informativo.
+Todo repositorio de la organización tiene un dueño, que se declara en dos niveles fijos: la **vertical** y el **squad o team**. Ese par, junto con la **technology**, decide quién puede ejecutar y aprobar sus pipelines, qué identidad de Azure usan y qué Key Vault leen.
 
-[![Modelo de propiedad: verticales, teams por rol, squads y proyectos](/img/diagramas/9-modelo-de-propiedad.png)](pathname:///img/diagramas/9-modelo-de-propiedad.png)
+[![Modelo de propiedad: verticales, teams por rol y squads](/img/diagramas/9-modelo-de-propiedad.png)](pathname:///img/diagramas/9-modelo-de-propiedad.png)
 
 ## Los niveles
 
@@ -16,13 +16,8 @@ Todo repositorio de la organización tiene un dueño, que se declara en dos nive
 | Vertical | `cp_vertical` (lista cerrada) | Tribu de negocio o CoE | `tribu-canales-digitales`, `tribu-datos`, `coe-cloud` | Equipos de GitHub, aprobaciones, identidad de Azure, Key Vault, allowlist de build, capa de configuración |
 | Squad | `cp_squad` (lista cerrada) | Squad de una tribu | `cash`, `bifrost`, `wetransfer` | Identidad de Azure, reportes de propiedad |
 | Team | `cp_team` (lista cerrada) | Equipo de un CoE o transversal | `apificacion` | Identidad de Azure, reportes de propiedad |
-| Proyecto | `proyecto` (texto, opcional) | Iniciativa temporal a la que pertenece el repo | `migracion-sap` | Solo reportes y el summary del pipeline |
 
 Un repo tiene `cp_squad` o `cp_team`, nunca los dos. La technology (`cp_technology`) y el dominio (prefijo del repo) se explican en [Custom properties](./custom-properties).
-
-:::info Por qué el proyecto no decide nada
-Los proyectos terminan y los repos siguen. Si el dueño fuera el proyecto, al cerrarlo habría que rehacer identidades, Key Vault y permisos. El dueño estable es el squad o team; el proyecto es una etiqueta.
-:::
 
 ## Verticales actuales
 
@@ -115,13 +110,13 @@ cp_vertical=coe-cloud  cp_team=apificacion  cp_technology=openapi
 | Key Vault de dev | `kv-coecl-api-dev` |
 | Clave en `AZURE_GH_IDENTITIES` | `coe-cloud/apificacion/openapi/dev` |
 
-### Librería con proyecto
+### Librería
 
 ```text
-cp_vertical=coe-ing-ia  cp_team=…  proyecto=framework-resiliencia  cp_technology=maven
+cp_vertical=coe-ing-ia  cp_team=…  cp_technology=maven
 ```
 
-Las librerías (`lib-`) no tienen identidad de Azure. El summary muestra `proyecto: framework-resiliencia`; al terminar el proyecto, el repo sigue siendo del mismo team.
+Las librerías (`lib-`) no tienen identidad de Azure.
 
 ## Cómo se agrega
 
@@ -129,7 +124,6 @@ Las librerías (`lib-`) no tienen identidad de Azure. El summary muestra `proyec
 |---|---|
 | Una vertical nueva | PR a `catalog/verticales.json` (`codigo` único, `squads`, `teams`, `secrets_officer_group`) y agregar el valor a `cp_vertical` en `github-org-custom-properties` (`platform-actions/self-service/github-org-custom-properties/src/plan.ts`). Después, crear sus tres equipos con `github-team-create` |
 | Un squad o team nuevo | PR a `catalog/verticales.json` (lista `squads` o `teams`) y agregar el valor a `cp_squad` o `cp_team` en `plan.ts` y a las opciones de `github-repo-create` / `github-repo-adopt`. No hace falta crear equipos de GitHub: son por vertical |
-| Un proyecto | Nada: se escribe en el campo `proyecto` del repo |
 | Personas en un equipo | `github-team-members` (`add` / `remove`) en `platform-selfservice` |
 
 ## Preguntas frecuentes
