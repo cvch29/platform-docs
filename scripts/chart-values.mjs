@@ -136,7 +136,7 @@ const body = [
   '',
   '- **obligatoria**: el schema rechaza el despliegue si falta. Dentro de un bloque opcional, solo aplica cuando el bloque existe.',
   '- **Reglas**: lo que valida `helm` contra el schema antes de renderizar. Hay validaciones extra en las plantillas y en Kyverno: ver [Errores y validaciones](./errores.md).',
-  '- **Quién**: *Servicio* en `helm/values.yaml` y `helm/values-<env>.yaml` del repo; *Pipeline* lo escribe en el GitOps del ambiente; *DevSecOps* en `platform-gitops-aks/envs/<env>/<servicio>/values.yaml`.',
+  '- **Quién**: *Servicio* en `helm/values-<env>.yml` del repo; *Pipeline* lo escribe en el GitOps del ambiente; *DevSecOps* en `platform-gitops-aks/envs/<env>/<servicio>/values.yaml`.',
   '',
   ':::',
   '',

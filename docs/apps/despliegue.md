@@ -97,4 +97,4 @@ Los umbrales los define DevSecOps por ambiente. Si tu servicio necesita otros (p
 
 - **Automático**: si el análisis falla, Argo Rollouts aborta y devuelve el 100 % del tráfico a la versión estable.
 - **Por tiempo**: si el despliegue no progresa en 10 minutos (`progressDeadlineSeconds: 600`), se aborta.
-- **Manual**: `workflow-rollback.yml` del repo del servicio vuelve el GitOps al tag anterior. Argo Rollouts guarda 2 revisiones para volver rápido (`rollbackWindow`).
+- **Manual**: `workflow-rollback.yml` del repo del servicio vuelve el GitOps al tag anterior. Argo Rollouts guarda 2 revisiones para volver rápido (`rollbackWindow`). Argo CD lee `helm/values-<env>.yml` del servicio en el tag destino: no vuelvas a un tag anterior al formato `values-<env>.yml` (ver [Migrar los values de un repo al formato nuevo](./index.mdx#migrar-los-values-de-un-repo-al-formato-nuevo)).

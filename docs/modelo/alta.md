@@ -64,6 +64,12 @@ El self-service fija las custom properties y los topics, da los permisos por rol
 
 Un repo que ya existe y no tiene dueño se regulariza con `github-repo-adopt` (solo plataforma): mismos inputs salvo `dominio` y `name`, porque el dominio sale del nombre actual. Nunca reasigna un repo que ya es de otra vertical, squad o team.
 
+:::warning CODEOWNERS no válido: *Unknown owner … make sure the team exists, is publicly visible, and has write access*
+`github-repo-protect` valida el CODEOWNERS antes de proteger la rama, y GitHub lo rechaza si el equipo `<vertical>-dev-lt` no existe, es secreto o no tiene write en el repo. Revisa el paso 2 y vuelve a ejecutar `github-repo-create` o `github-repo-adopt`, que dan `push` a los tres equipos de la vertical.
+
+Hasta el 30-12-2026 había un bug: la limpieza de equipos jerárquicos antiguos (`tribu-*`/`squad-*`) también retiraba el acceso de los equipos de verticales con prefijo `tribu-` (`tribu-canales-digitales-dev`, `-dev-lt`, `-qa`) justo después de darlo, aunque los equipos existieran y tuvieran miembros. Ahora solo se retiran los que no terminan en `-dev`, `-dev-lt` o `-qa`. Los repos adoptados antes del fix recuperan el acceso al volver a ejecutar `github-repo-adopt`; `github-ownership-report` ya no marca esos equipos como antiguos.
+:::
+
 En los dominios `backend-ms`, `backend-fun` y `mobile`, los dos abren además un PR en `platform-workflows` con `env-vars/apps/<repo>.yml`, `secrets-hv/apps/<repo>.yml` y `secrets-kv/apps/<repo>.yml` vacíos (el de Key Vault con `prefix: <repo>`), para que el equipo complete sus variables y secretos (ver [Variables y secretos de los pipelines](/modelo/config-pipelines)).
 
 ## 5. Identidad de Azure

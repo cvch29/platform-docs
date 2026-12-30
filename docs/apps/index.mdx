@@ -25,43 +25,41 @@ Todos los microservicios de AKS se despliegan con el chart `microservice-base` d
 
 ## De dónde salen los values
 
-Argo CD (`deployer: gitops`) y `helm-deploy` (`deployer: helm`) combinan las mismas cuatro capas en el mismo orden. Si una clave aparece en varias, **gana la última**.
+Argo CD (`deployer: gitops`) y `helm-deploy` (`deployer: helm`) combinan las mismas tres capas en el mismo orden. Si una clave aparece en varias, **gana la última**.
 
 ```mermaid
 flowchart LR
-  A["1 · chart<br/>values.yaml<br/>valores por defecto"] --> B["2 · repo del servicio<br/>helm/values.yaml<br/>común a todos los ambientes"]
-  B --> C["3 · repo del servicio<br/>helm/values-#60;env#62;.yaml<br/>dev · qa · prod"]
-  C --> D["4 · platform-gitops-aks<br/>envs/#60;env#62;/#60;servicio#62;/values.yaml<br/>image.tag y platform.*"]
+  A["1 · chart<br/>values.yaml<br/>valores por defecto"] --> C["2 · repo del servicio<br/>helm/values-#60;env#62;.yml<br/>dev · qa · prod"]
+  C --> D["3 · platform-gitops-aks<br/>envs/#60;env#62;/#60;servicio#62;/values.yaml<br/>image.tag y platform.*"]
   D --> E(["Objetos en AKS"])
 ```
 
 | Capa | Archivo | Quién lo edita | Qué va ahí |
 |---|---|---|---|
 | 1 | `platform-charts/charts/microservice-base/values.yaml` | DevSecOps | Valores por defecto del chart |
-| 2 | `helm/values.yaml` en el repo del servicio | Equipo del servicio | Lo común: `service`, `health`, `traffic`, `rollout.strategy` |
-| 3 | `helm/values-dev.yaml`, `values-qa.yaml`, `values-prod.yaml` | Equipo del servicio | Lo que cambia por ambiente: `resources`, `config`, `secrets`, `ingress`, `rollout.steps` |
-| 4 | `platform-gitops-aks/envs/<env>/<servicio>/values.yaml` | Pipeline y DevSecOps | `image.tag` (lo escribe el pipeline) y `platform.*` (Key Vault, dominio, HPA, PDB, análisis) |
+| 2 | `helm/values-dev.yml`, `values-qa.yml`, `values-prod.yml` | Equipo del servicio | Todo lo del servicio en ese ambiente: `service`, `health`, `traffic`, `rollout`, `resources`, `config`, `secrets`, `ingress` |
+| 3 | `platform-gitops-aks/envs/<env>/<servicio>/values.yaml` | Pipeline y DevSecOps | `image.tag` (lo escribe el pipeline) y `platform.*` (Key Vault, dominio, HPA, PDB, análisis) |
 
-Un archivo que no existe se ignora (`ignoreMissingValueFiles`), así que `values-qa.yaml` es opcional.
+Los tres archivos son obligatorios, cada uno está completo y la extensión es siempre `.yml`: no hay un `helm/values.yaml` común. Repetir `service` o `health` en los tres es a propósito: cada archivo muestra todo lo que corre en su ambiente, sin tener que mezclar dos archivos de cabeza. `helm-validate` falla en el PR si `helm/` tiene cualquier otro archivo: `values.yaml`, `values-dev.yaml`, `values-test.yml`, subcarpetas o enlaces simbólicos.
 
 Además de los values, cada servicio tiene un `app.yaml` en `platform-gitops-aks/envs/<env>/<servicio>/`:
 
 | Campo | Para qué sirve |
 |---|---|
 | `service`, `namespace`, `team` | Nombre del release, namespace destino y equipo (etiquetas y notificaciones de Argo CD) |
-| `sourceRepo` | Repo del servicio de donde se leen `helm/values*.yaml` |
+| `sourceRepo` | Repo del servicio de donde se leen `helm/values-*.yml` |
 | `sourceRevision` | Commit exacto del repo del servicio. Lo actualiza el pipeline en cada despliegue: un cambio en `helm/` llega a AKS con el siguiente despliegue, no al hacer merge |
 | `chartRevision` | Rama o tag de `platform-charts`. Un cambio del chart no llega al servicio hasta que se sube este valor |
 
 :::warning Las listas se reemplazan, no se combinan
 
-Helm combina los mapas clave por clave, pero **una lista del archivo posterior reemplaza a la anterior completa**. Si `values-prod.yaml` define `secrets`, `ingress.paths` o `rollout.steps`, esa lista es la única que vale en prod: no se suma a la de `values.yaml`. Lo mismo pasa con la capa 4: `secrets: []` en el GitOps del ambiente deja al servicio sin secretos aunque `values-<env>.yaml` los defina.
+Helm combina los mapas clave por clave, pero **una lista del archivo posterior reemplaza a la anterior completa**. Si `values-prod.yml` define `secrets`, `ingress.paths` o `rollout.steps`, esa lista es la única que vale en prod: no se suma a la de la capa 1. Lo mismo pasa con la capa 3: `secrets: []` en el GitOps del ambiente deja al servicio sin secretos aunque `values-<env>.yml` los defina.
 
 :::
 
 ### Ejemplo: misma clave en el servicio y en GitOps
 
-```yaml title="helm/values-dev.yaml (capa 3)"
+```yaml title="helm/values-dev.yml (capa 2)"
 rollout:
   analysisEnabled: true
   steps:
@@ -69,14 +67,14 @@ rollout:
     - pause: { duration: 1m }
 ```
 
-```yaml title="platform-gitops-aks/envs/dev/<servicio>/values.yaml (capa 4)"
+```yaml title="platform-gitops-aks/envs/dev/<servicio>/values.yaml (capa 3)"
 rollout:
   analysisEnabled: false
 ```
 
-Resultado en dev: `analysisEnabled: false`, porque la capa 4 gana, y los `steps` del servicio se mantienen, porque `rollout` es un mapa y se combina clave por clave.
+Resultado en dev: `analysisEnabled: false`, porque la capa 3 gana, y los `steps` del servicio se mantienen, porque `rollout` es un mapa y se combina clave por clave.
 
-GitOps solo sobrescribe claves del servicio cuando el clúster lo exige. Por ejemplo, `analysisEnabled: false` en un clúster sin Prometheus ni Dynatrace, o `traffic.provider: nginx` en un AKS sin Istio. Lo que decide el servicio para todo un ambiente va en `values-<env>.yaml`: si lo pones en GitOps, el equipo no lo ve en su repo y no viaja con la versión.
+GitOps solo sobrescribe claves del servicio cuando el clúster lo exige. Por ejemplo, `analysisEnabled: false` en un clúster sin Prometheus ni Dynatrace, o `traffic.provider: nginx` en un AKS sin Istio. Lo que decide el servicio para todo un ambiente va en `values-<env>.yml`: si lo pones en GitOps, el equipo no lo ve en su repo y no viaja con la versión.
 
 ## Qué define cada quién
 
@@ -93,7 +91,7 @@ Si necesitas cambiar algo de `platform.*` (más réplicas, otro umbral de análi
 ## Lo mínimo
 
 <Tabs groupId="ambiente">
-  <TabItem value="base" label="helm/values.yaml" default>
+  <TabItem value="dev" label="helm/values-dev.yml" default>
 
 ```yaml
 service:
@@ -108,14 +106,6 @@ health:
 traffic:
   provider: istio
 
-rollout:
-  strategy: canary
-```
-
-  </TabItem>
-  <TabItem value="dev" label="helm/values-dev.yaml">
-
-```yaml
 resources:
   requests: { cpu: 100m, memory: 256Mi }
   limits: { cpu: 500m, memory: 512Mi }
@@ -129,15 +119,63 @@ ingress:
   host: ms-orders.dev.mi-dominio.internal
 
 rollout:
+  strategy: canary
   steps:
     - setWeight: 50
     - pause: { duration: 30s }
 ```
 
   </TabItem>
-  <TabItem value="prod" label="helm/values-prod.yaml">
+  <TabItem value="qa" label="helm/values-qa.yml">
 
 ```yaml
+service:
+  name: ms-orders
+  port: 8080
+
+health:
+  liveness: /actuator/health/liveness
+  readiness: /actuator/health/readiness
+  startupTimeoutSeconds: 90
+
+traffic:
+  provider: istio
+
+resources:
+  requests: { cpu: 250m, memory: 384Mi }
+  limits: { cpu: 750m, memory: 640Mi }
+
+config:
+  APP_ENV: qa
+  LOG_LEVEL: INFO
+
+ingress:
+  enabled: true
+  host: ms-orders.qa.mi-dominio.internal
+
+rollout:
+  strategy: canary
+  steps:
+    - setWeight: 25
+    - pause: { duration: 2m }
+```
+
+  </TabItem>
+  <TabItem value="prod" label="helm/values-prod.yml">
+
+```yaml
+service:
+  name: ms-orders
+  port: 8080
+
+health:
+  liveness: /actuator/health/liveness
+  readiness: /actuator/health/readiness
+  startupTimeoutSeconds: 90
+
+traffic:
+  provider: istio
+
 resources:
   requests: { cpu: 500m, memory: 512Mi }
   limits: { cpu: "1", memory: 768Mi }
@@ -151,6 +189,7 @@ ingress:
   host: ms-orders.mi-dominio.internal
 
 rollout:
+  strategy: canary
   steps:
     - setWeight: 10
     - pause: { duration: 5m }
@@ -164,6 +203,29 @@ rollout:
 </Tabs>
 
 Con esto el chart crea un Argo Rollout canary con Istio, Service, ServiceAccount, ConfigMap, HPA, PDB, NetworkPolicy, VirtualService, DestinationRule y el análisis automático. Detalle en [Recursos generados](./recursos-generados.md).
+
+## Migrar los values de un repo al formato nuevo
+
+Antes, el repo del servicio tenía un `helm/values.yaml` común y `values-<env>.yaml` solo con lo que cambiaba por ambiente. Ahora `helm/` tiene exactamente tres archivos, completos y con extensión `.yml`:
+
+| Pieza | Antes | Ahora |
+|---|---|---|
+| Archivos del servicio | `values.yaml` + `values-dev.yaml`, `values-qa.yaml`, `values-prod.yaml` | Solo `values-dev.yml`, `values-qa.yml` y `values-prod.yml`, cada uno completo |
+| `helm-validate` (job `build`) | Renderizaba `values.yaml` + `values-<env>.yaml` | Falla con cualquier otro archivo en `helm/` (`values.yaml`, `.yaml`, otros ambientes, subcarpetas, enlaces) o si falta `values-<env>.yml` |
+| Argo CD y `helm-deploy` | Leían `values.yaml` y `values-<env>.yaml` | Leen solo `values-<env>.yml` y el GitOps del ambiente |
+| `gitops-diff` (PR de GitOps) | Comparaba con `values.yaml` + `values-<env>.yaml` | Compara con la misma combinación que despliega Argo CD |
+
+Pasos, en un solo PR del repo del servicio:
+
+1. Renombra `values-dev.yaml`, `values-qa.yaml` y `values-prod.yaml` a `.yml`.
+2. Copia el contenido de `helm/values.yaml` (`service`, `health`, `traffic`, `rollout.strategy` y lo que tenga) al inicio de los tres.
+3. Si una clave ya estaba en el archivo del ambiente, deja la del ambiente: era la que ganaba. En un mapa como `rollout`, junta las dos partes en un solo bloque (`strategy` del común y `steps` del ambiente).
+4. Borra `helm/values.yaml` y cualquier otro archivo de `helm/`.
+5. Abre el PR: el job `build` renderiza los tres ambientes y pasa Kyverno. El resultado tiene que ser el mismo que antes.
+
+:::warning Rollback a versiones anteriores
+El rollback vuelve el GitOps a un tag anterior, y Argo CD lee los values del servicio en ese tag. Si ese tag todavía usaba `helm/values.yaml` o archivos `.yaml`, Argo CD no encuentra `values-<env>.yml` y el render falla o sale sin `service`, `health` ni `traffic`. Después de migrar, el rollback seguro es a una versión que ya tenga los tres archivos completos.
+:::
 
 ## Validar antes del PR
 
@@ -186,10 +248,10 @@ platform:
 EOF
 
 helm lint /tmp/platform-charts/charts/microservice-base \
-  -f helm/values.yaml -f helm/values-dev.yaml -f /tmp/platform-dev.yaml
+  -f helm/values-dev.yml -f /tmp/platform-dev.yaml
 
 helm template ms-orders /tmp/platform-charts/charts/microservice-base \
-  -f helm/values.yaml -f helm/values-dev.yaml -f /tmp/platform-dev.yaml
+  -f helm/values-dev.yml -f /tmp/platform-dev.yaml
 ```
 
-`/tmp/platform-dev.yaml` simula la capa 4 con valores ficticios: solo sirve para renderizar. Para usar la misma versión del chart que tu ambiente, clona con `--branch <chartRevision>`.
+`/tmp/platform-dev.yaml` simula la capa 3 con valores ficticios: solo sirve para renderizar. Para usar la misma versión del chart que tu ambiente, clona con `--branch <chartRevision>`.

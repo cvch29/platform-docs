@@ -13,7 +13,7 @@ Esta página es para la app en ejecución (Helm). Las variables y secretos que u
 
 | | `config` | `secrets` |
 |---|---|---|
-| Dónde vive el valor | En el repo del servicio (`helm/values-<env>.yaml`) | En el Azure Key Vault (`keyVaultSecret`) o en HashiCorp Vault (`vault`) del ambiente |
+| Dónde vive el valor | En el repo del servicio (`helm/values-<env>.yml`) | En el Azure Key Vault (`keyVaultSecret`) o en HashiCorp Vault (`vault`) del ambiente |
 | Objeto que crea | ConfigMap `<service.name>-config` | SecretProviderClass + Secret `<service.name>-secrets` (Key Vault) o `<service.name>-secrets-hv` (HashiCorp Vault) |
 | Cómo llega al contenedor | `envFrom` (todas las claves) | `env` con `secretKeyRef`, una por secreto |
 | Reinicia los pods al cambiar | Sí (checksum) | Sí, si cambia la lista. Un cambio de valor en el vault no |
@@ -35,7 +35,7 @@ Reglas:
 - **Prohibido** cualquier nombre que contenga `PASSWORD`, `PASSWD`, `SECRET`, `TOKEN`, `CREDENTIAL`, `PRIVATE_KEY`, `API_KEY` o `CONNECTION_STRING`: el schema lo rechaza. Esos van en `secrets`.
 - Un nombre no puede estar a la vez en `config` y en `secrets`.
 
-Como `config` es un mapa, `values-prod.yaml` puede agregar o cambiar claves sobre las de `values.yaml` sin repetir todas.
+Cada `values-<env>.yml` declara su `config` completo: no hay un `values.yaml` común del que herede claves.
 
 ## secrets
 
@@ -91,7 +91,7 @@ El prefijo permite que varios servicios compartan un Key Vault sin chocar (`ms-o
 ### Buenas prácticas
 
 - El secreto debe existir en el Key Vault **de cada ambiente** con el nombre final. Si falta, el pod queda en `ContainerCreating` con un error de montaje del CSI.
-- Define `secrets` en `values-<env>.yaml` si cambian por ambiente. Recuerda que la lista de un archivo reemplaza a la del anterior.
+- Define `secrets` en `values-<env>.yml` si cambian por ambiente. Recuerda que la lista de un archivo reemplaza a la del anterior.
 - Al cambiar el valor de un secreto en Key Vault, los pods no se enteran solos: haz un nuevo despliegue o reinicia el Rollout.
 - No imprimas las variables en logs. La plataforma no puede ocultarlas una vez dentro de la aplicación.
 
@@ -172,7 +172,7 @@ Un servicio `ms-orders` en el namespace `orders` que necesita `DB_PASSWORD` y `A
 
 ### Con Azure Key Vault (`kv`)
 
-**1. Repo del servicio:** `helm/values-dev.yaml`
+**1. Repo del servicio:** `helm/values-dev.yml`
 
 ```yaml
 secrets:
@@ -221,7 +221,7 @@ El `clientId` de `id-ms-orders-dev` es el que va en `platform.keyVault.clientId`
 
 ### Con HashiCorp Vault (`hv`)
 
-**1. Repo del servicio:** `helm/values-dev.yaml`
+**1. Repo del servicio:** `helm/values-dev.yml`
 
 ```yaml
 secrets:
@@ -273,7 +273,7 @@ vault write auth/kubernetes/role/ms-orders \
 
 ### Los dos a la vez (migración)
 
-Con las dos claves en cada secreto, el mismo `values-<env>.yaml` sirve en un ambiente `kv` y en uno `hv`: el driver lo elige `platform.secretsProvider` del GitOps, sin tocar el repo del servicio.
+Con las dos claves en cada secreto, el mismo `values-<env>.yml` sirve en un ambiente `kv` y en uno `hv`: el driver lo elige `platform.secretsProvider` del GitOps, sin tocar el repo del servicio.
 
 ```yaml
 secrets:
@@ -297,7 +297,7 @@ secrets:
 | `keyVault.tenantId` | No | Identifica el tenant; se puede obtener desde el dominio de la organización |
 | `keyVault.clientId` | No | Identifica la identidad, pero no prueba serla: el token solo se emite al ServiceAccount de la credencial federada (`system:serviceaccount:<namespace>:<servicio>`) |
 | `keyVault.name`, `vault.address`, `vault.roleName`, `vault.path` | No | Nombres y rutas; el acceso lo controlan el RBAC de Azure y la policy de Vault |
-| Valores de los secretos | **Sí** | Solo viven en Key Vault o Vault. Nunca en `values*.yaml`, `config` ni `configFiles` |
+| Valores de los secretos | **Sí** | Solo viven en Key Vault o Vault. Nunca en `values-*.yml`, `config` ni `configFiles` |
 
 Lo que protege el acceso es que la credencial federada o el rol de Vault apunten **exactamente** al ServiceAccount y namespace del servicio (sin comodines) y que la identidad o la policy solo tengan lectura sobre lo que el servicio usa.
 

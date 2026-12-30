@@ -13,11 +13,19 @@ Los values se validan en tres momentos:
 | Sync de Argo CD | El mismo render del chart | Application en `Unknown` o `SyncFailed` con el mensaje |
 | Admisión en el clúster | Kyverno | Evento del Rollout o ReplicaSet; pods que no se crean |
 
+## Errores del pipeline
+
+| Mensaje | Causa | Solución |
+|---|---|---|
+| `helm/<archivo> no está permitido: helm/ solo admite values-dev.yml, values-qa.yml y values-prod.yml` | Un archivo distinto en `helm/`: `values.yaml` común, extensión `.yaml`, otro ambiente o subcarpeta | Seguir [Migrar los values de un repo al formato nuevo](./index.mdx#migrar-los-values-de-un-repo-al-formato-nuevo) |
+| `helm/<archivo> es un enlace simbólico: en helm/ solo van archivos` | Un enlace en `helm/` | Reemplazarlo por el archivo real |
+| `Falta helm/values-<env>.yml (values del servicio por ambiente)` | Falta el archivo de un ambiente que el job renderiza (PR: dev, qa y prod) | Crear el archivo completo de ese ambiente |
+
 ## Errores del chart
 
 | Mensaje | Causa | Solución |
 |---|---|---|
-| `service.name es obligatorio` | Falta `service.name` | Definirlo en `helm/values.yaml` |
+| `service.name es obligatorio` | Falta `service.name` | Definirlo en `helm/values-<env>.yml` de cada ambiente |
 | `image.tag es obligatorio` | El GitOps del ambiente no tiene tag | Lo escribe el pipeline: revisar el job de GitOps |
 | `image.tag no puede ser latest` | Tag `latest` | Usar el tag versionado |
 | `image.name "x" solo se admite en ambientes efímeros` | `image.name` en un servicio normal | Quitar `image.name` |

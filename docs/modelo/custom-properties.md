@@ -15,7 +15,7 @@ Las custom properties son la única fuente de verdad de un repo: quién es su du
 | `cp_squad` | single select | `cash` · `bifrost` · `wetransfer` · `intiverso` · `urpipro` | Una de las dos | Ownership | `repo_property_cp_squad` |
 | `cp_team` | single select | `apificacion` | Una de las dos | Ownership | `repo_property_cp_team` |
 | `cp_technology` | single select | `java` · `nodejs` · `golang` · `python` · `android` · `ios` · `react-native` · `maven` · `gradle` · `npm` · `openapi` · `terraform` · `none` | Sí | Componente | `repo_property_cp_technology` |
-| `cp_sonar_quality_gate` | single select | Quality Gates de SonarQube (`QG-Mobile`, `QG_Backend`, `QG-Library`, `QG-API`) | No | Calidad | No |
+| `cp_sonar_quality_gate` | single select | Quality Gates de SonarQube (`QG-Mobile`, `QG-Backend`, `QG-Library`, `QG-API`) | No | Calidad | No |
 
 `cp_squad` y `cp_team` son excluyentes: un repo pertenece a un squad o a un team, nunca a los dos. Si tiene ambas, `shared/repo-properties` lo advierte y la identidad de Azure no se resuelve.
 
@@ -58,10 +58,9 @@ El primer paso de cada job `validation` publica una tabla como esta:
 | Ownership | cp_vertical | tribu-canales-digitales |
 | | cp_squad | cash |
 | Componente | cp_technology | android |
-| | dominio | mobile (prefijo `app-`) |
 | Calidad | cp_sonar_quality_gate | QG-Mobile |
 
-Las propiedades que no son de plataforma aparecen al final, en **Otras**.
+Las propiedades que no son de plataforma aparecen al final, en **Otras**. Las que faltan se muestran con `—`. El dominio no aparece porque no es una custom property: sale del prefijo del repo.
 
 ## Cómo se fijan
 

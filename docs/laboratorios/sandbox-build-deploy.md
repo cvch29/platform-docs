@@ -122,7 +122,7 @@ platform:
   registry: <acr>.azurecr.io   # la política Kyverno del clúster solo acepta este registry
 ```
 
-`<servicio>/helm/values-dev.yaml` (repo de la app), para ver el canary paso a paso:
+`<servicio>/helm/values-dev.yml` (repo de la app), para ver el canary paso a paso:
 
 ```yaml
 rollout:
@@ -191,7 +191,7 @@ kubectl -n <namespace> get events --sort-by=.lastTimestamp | tail -20
 
 1. Variables de GitHub: `ACR_LOGIN_SERVER`, `AKS_RESOURCE_GROUP_DEV`, `AKS_CLUSTER_NAME_DEV` y `DEPLOY_MODE` con los valores del ambiente compartido (o bórralas del repo si las pusiste ahí).
 2. GitOps del servicio: quita `traffic.provider`, `rollout.analysisEnabled`, `secrets: []` y `platform.registry`.
-3. Los pasos del canary de `values-dev.yaml` pueden quedarse: son del servicio.
+3. Los pasos del canary de `values-dev.yml` pueden quedarse: son del servicio.
 
 ## Borrar
 

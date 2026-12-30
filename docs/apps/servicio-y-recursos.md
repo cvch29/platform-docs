@@ -36,7 +36,7 @@ La imagen final es `<platform.registry>/<service.name>:<image.tag>`, por ejemplo
 | `tag` | **El pipeline**, en el GitOps del ambiente | `vX.Y.Z-dev.N` o `vX.Y.Z-rc.N` en dev, `vX.Y.Z-rc.N` en qa, `vX.Y.Z` en prod. Nunca `latest` ni vacío |
 | `name` | Solo ambientes efímeros de PR | Cuando `service.name` es `<name>-pr-<n>`, apunta a la imagen del servicio base. En cualquier otro caso el chart falla |
 
-:::info No pongas `image.tag` en `helm/values*.yaml`
+:::info No pongas `image.tag` en `helm/values-*.yml`
 
 El pipeline escribe el tag en `platform-gitops-aks` en cada despliegue y esa capa gana. Un tag en el repo del servicio no tiene efecto y confunde.
 
@@ -67,7 +67,7 @@ Cómo elegirlos:
 
 - **`requests.cpu`** es la base del HPA: con el objetivo por defecto de 70 %, el HPA escala cuando el uso medio supera el 70 % del request. Un request muy bajo escala de más; uno muy alto no escala nunca.
 - **`limits.memory`** es un corte duro: si el proceso lo supera, Kubernetes lo reinicia (`OOMKilled`). En Java, deja margen sobre el heap (`-XX:MaxRAMPercentage` alrededor de 75 %).
-- Define `resources` en `values-<env>.yaml`: prod suele necesitar más que dev.
+- Define `resources` en `values-<env>.yml`: prod suele necesitar más que dev.
 - `cpu` acepta texto (`500m`, `"1"`) o número (`1`). `memory` siempre texto (`512Mi`, `1Gi`).
 
 ## health
