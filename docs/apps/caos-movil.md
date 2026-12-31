@@ -174,7 +174,11 @@ Cuando falla una repetición, la suite marca el resto como omitidas y hace el ro
 
 Dónde mirar:
 
-- **Resumen de cada experimento.** Una tabla por dispositivo y paso, con el detalle del error.
+- **Resumen de cada experimento:**
+  - el experimento resuelto: fallo y parámetros, duración × repeticiones, assertions, build de Kobiton, pool de dispositivos y seguridad;
+  - una fila por dispositivo con la versión del SO, el resultado, los pasos OK, la duración y el enlace a la sesión de Kobiton;
+  - los pasos con falla, con la assertion, el error y qué revisar;
+  - plegados, todos los pasos de cada dispositivo con su duración.
 - **Resumen de la plataforma** (`Chaos · resumen <plataforma>`). Una fila por experimento y el conteo por resultado.
 - **Artifact** `chaos-<plataforma>-<id>-<run>-<intento>`. Los reportes `reports/chaos-*.json`.
 - **Kobiton.** El video y los logs de cada sesión, que empiezan con `chaos <id>`.

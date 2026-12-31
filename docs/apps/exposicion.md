@@ -45,17 +45,29 @@ ingress:
 | Clave | Regla | Por defecto |
 |---|---|---|
 | `enabled` | `true` publica el servicio | — |
-| `host` | Obligatorio con `enabled: true`. Debe ser `<nombre>.<platform.ingress.domain>`: un solo nivel antes del dominio del ambiente | — |
+| `host` | Obligatorio con `enabled: true`. Hostname DNS válido; si el servicio tiene `platform.ingress.domain`, debe terminar en ese dominio | — |
 | `paths[].path` | Empieza con `/` | Sin `paths`: todo (`/`, `Prefix`) |
 | `paths[].pathType` | `Prefix` o `Exact` | `Prefix` |
 | `paths[].rewrite` | Solo Istio | — |
 
-Dominios por ambiente (`platform.ingress.domain`, lo pone DevSecOps):
+Dominios de ejemplo (`platform.ingress.domain`, opcional, en el `values.yml` del servicio en GitOps):
 
 | Ambiente | Dominio | Ejemplo de `host` |
 |---|---|---|
 | dev | `dev.mi-dominio.internal` | `ms-orders.dev.mi-dominio.internal` |
 | prod | `mi-dominio.internal` | `ms-orders.mi-dominio.internal` |
+
+El dominio no está fijo en el chart ni en el ambiente: un ambiente puede tener varios dominios, así que cada servicio define el suyo en `envs/<env>/<servicio>/values.yml` de GitOps. Si lo deja vacío, el chart no restringe el dominio. El `host` tiene que ser un hostname DNS válido: minúsculas, números, guiones y puntos. El guion bajo (`_`) no se acepta, así que no uses el nombre del repo si lo tiene.
+
+Varios servicios pueden compartir un host y separarse por `paths`. Por ejemplo, con `platform.ingress.domain: domibco.com.pe`:
+
+```yaml
+ingress:
+  enabled: true
+  host: nginxhomebankingdev.domibco.com.pe
+  paths:
+    - path: /movimientos-pasivos
+```
 
 :::warning `enabled` es la llave
 

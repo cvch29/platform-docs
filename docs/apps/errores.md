@@ -21,12 +21,15 @@ Los values se validan en tres momentos:
 | `helm/<archivo> es un enlace simbólico: en helm/ solo van archivos` | Un enlace en `helm/` | Reemplazarlo por el archivo real |
 | `Renombra <archivo>.yaml a <archivo>.yml: en helm/, api/, apim/ y e2e/ plataforma solo acepta .yml` | Job `validation`: hay un `.yaml` en una de esas carpetas, que plataforma no leería | Renombrar el archivo a `.yml` (por ejemplo `api/openapi.yml`, `e2e/e2e.yml`) y las rutas que lo nombran, como `openapi-path` en los workflows del repo |
 | `Falta helm/values-<env>.yml (values del servicio por ambiente)` | Falta el archivo de un ambiente que el job renderiza (PR: dev, qa y prod) | Crear el archivo completo de ese ambiente |
+| `No hay Maven: agrega el Maven Wrapper al repo (mvnw y .mvn/wrapper/maven-wrapper.properties …) o instala mvn en el runner` | El repo no tiene el wrapper completo y el runner no tiene `mvn` | Versionar el wrapper completo: [Build Java con Maven Wrapper](./build-java.md) |
+| `COPY … target/extracted/…: not found` en *Build and push image* (contexto de pocos bytes) o el aviso `.dockerignore excluye target/extracted/` | El `.dockerignore` del repo (el que genera Quarkus empieza con `*` y solo deja pasar `target/quarkus-app/`) excluye la carpeta que copia el Dockerfile. `container-build` la vuelve a incluir en el job y avisa | Agregar al final del `.dockerignore` `!target/extracted/` y `!target/extracted/**` (Node y Go: `!.dist/` y `!.dist/**`) |
 
 ## Errores del chart
 
 | Mensaje | Causa | Solución |
 |---|---|---|
-| `service.name es obligatorio` | Falta `service.name` | Definirlo en `helm/values-<env>.yml` de cada ambiente |
+| `service.name es obligatorio` o `/service/name` no cumple el patrón | Se renderizó el chart sin el nombre que inyecta el pipeline | El pipeline lo pone desde `service-name` (o el nombre del repo): no lo definas en los values |
+| `service.name '<a>' no coincide con el servicio '<b>'` | Un values trae un `service.name` distinto del `service-name` del caller | Quita `service.name` de `helm/values-<env>.yml` (y del `values.yml` de GitOps) |
 | `image.tag es obligatorio` | El GitOps del ambiente no tiene tag | Lo escribe el pipeline: revisar el job de GitOps |
 | `image.tag no puede ser latest` | Tag `latest` | Usar el tag versionado |
 | `image.name "x" solo se admite en ambientes efímeros` | `image.name` en un servicio normal | Quitar `image.name` |
@@ -49,7 +52,7 @@ Helm los muestra como `values don't meet the specifications of the schema(s)`, s
 
 | Ejemplo | Causa |
 |---|---|
-| `service.name: Does not match pattern` | Mayúsculas, guion bajo o largo fuera de 3 a 42 |
+| `service-name inválido` | El `service-name` del caller (o el nombre del repo) tiene mayúsculas, guion bajo o largo fuera de 3 a 42: pasa `service-name` en el caller |
 | `image.tag: Does not match pattern` | Tag sin `v` o con formato no admitido |
 | `config: Additional property DB_PASSWORD is not allowed` / `property name … must not be valid` | Nombre sensible en `config` |
 | `Additional property X is not allowed` | Clave desconocida (por ejemplo, un error de tipeo como `resource` en lugar de `resources`) |

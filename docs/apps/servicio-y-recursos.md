@@ -11,13 +11,12 @@ Los cuatro bloques obligatorios del contrato. Sin ellos el schema rechaza el des
 
 ```yaml
 service:
-  name: ms-orders
   port: 8080
 ```
 
 | Clave | Regla | Notas |
 |---|---|---|
-| `name` | Minúsculas, números y guiones; empieza con letra; 3 a 42 caracteres | Es el nombre de todos los objetos: Rollout, Service, ServiceAccount, `<name>-config`, `<name>-secrets`, HPA, PDB |
+| `name` | No se escribe en los values: lo pone el pipeline | Es el `service-name` del caller (o el nombre del repo si no se pasa). Es el nombre del release, de la imagen y de todos los objetos: Rollout, Service, ServiceAccount, `<name>-config`, `<name>-secrets`, HPA, PDB. Si un values trae otro `service.name`, el pipeline falla antes de desplegar |
 | `port` | 1 a 65535 | Puerto en el que escucha la aplicación dentro del contenedor. El Service expone el mismo puerto con nombre `http` |
 
 Desde otro servicio del clúster se llama con `http://<service.name>.<namespace>.svc.cluster.local:<port>`.

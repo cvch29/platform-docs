@@ -97,7 +97,7 @@ Deploy checks → Smoke test (Karate) → Smoke test · collection (Newman, si e
 | Métodos | En prod solo GET y HEAD. Como la misma colección corre en todos los ambientes, usa solo lectura |
 | Secretos | No se aceptan archivos `*.postman_environment.json` ni `*.postman_globals.json` junto a la colección, ni valores de auth escritos en la colección (token, password, API key): usa variables `{{...}}` |
 | Tiempos | 10 s por request y 5 min por corrida |
-| Resultado | Falla si una request no responde o si falla un `pm.test`. El resumen del job lista las fallas, y los reportes JUnit y JSON quedan como artifact `newman-smoke-<ambiente>-…` por 14 días |
+| Resultado | Falla si una request no responde o si falla un `pm.test`. El summary del job muestra los totales y los tiempos de respuesta, una tabla con cada request (resultado, método, ruta, código, tiempo y pruebas), las fallas con la prueba y el error, y los errores de scripts. Los reportes JUnit y JSON quedan como artifact `newman-smoke-<ambiente>-…` por 14 días |
 
 Ejemplo: [`ms-products-tbd/collections/smoke.postman_collection.json`](https://github.com/cvch29/ms-products-tbd/blob/main/collections/smoke.postman_collection.json) con cuatro GET del catálogo:
 
@@ -128,7 +128,7 @@ Los scripts `pre-request` y `test` de la colección son JavaScript que corre en 
 | Corrió pero no ejecutó ningún escenario con la etiqueta pedida | Falla: *No se ejecutó ningún escenario @smoke en services/…*. Pasa con un servicio que solo tiene la suite común y corre `@regression`, porque la común no tiene escenarios de regresión |
 | El port-forward no responde en 60 s | Falla antes de correr Maven. El servicio no está accesible en el clúster: revisa *Deploy checks* |
 | La colección de Postman tiene una request no GET o HEAD en prod, un archivo de environment o un valor de auth escrito | El step *Smoke test · collection* falla antes de correr Newman y dice qué request o archivo corregir |
-| Falla un `pm.test` o una request de la colección | El step *Smoke test · collection* falla y el resumen muestra la request, la prueba y el error |
+| Falla un `pm.test` o una request de la colección | El step *Smoke test · collection* falla. En el summary, la tabla Fallas muestra la request, el código recibido, la prueba y el error |
 
 Antes de esta regla, un servicio sin carpeta de pruebas pasaba el smoke en verde con 0 escenarios.
 

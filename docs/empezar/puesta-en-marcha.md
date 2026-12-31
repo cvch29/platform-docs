@@ -61,7 +61,7 @@ Nexus es el mirror de todo lo externo: con `ARTIFACT_PROVIDER=nexus`, Maven, Gra
 
 | Ecosistema | Configuración que agrega `setup-github-packages` |
 |---|---|
-| Maven | `~/.m2/settings.xml`: mirror `*,!github` hacia Nexus y repositorio `github` = `https://maven.pkg.github.com/<org>/*` (después de Nexus) |
+| Maven | `~/.m2/settings.xml`: mirror `*,!github` hacia Nexus y repositorio `github` = `https://maven.pkg.github.com/<org>/*` (después de Nexus, con releases y snapshots), como repositorio y como pluginRepository, para que también resuelva plugins y sus dependencias. Si algún `pom.xml` del repo declara su propio repositorio de GitHub Packages (ej. `gh-mibanco-repo-interno`), `clean-dependency-config` lo quita del pom y anota su id, y `setup-github-packages` agrega un mirror `github` que manda ese id al comodín. Así también se cubren los parents que declaran ese repositorio y Maven no consulta la URL del repo, que pide acceso al repo además del paquete |
 | Gradle | init script propio (`~/.gradle/init.d/platform-github-packages.gradle`): repositorio `githubPackages` (mismo URL) después del registro |
 | npm | `~/.npmrc`: `@<org>:registry=https://npm.pkg.github.com/` con el token; el resto por Nexus |
 

@@ -72,6 +72,7 @@ Ejemplo, de `testing-backend-ms-regression.yml`:
     environment: ${{ inputs.environment == 'qa' && 'calidad' || 'desarrollo' }}
     vault-url: ${{ vars.VAULT_URL }}
     vault-prefix: ${{ vars.VAULT_PREFIX }}
+    vault-tls-skip-verify: ${{ vars.VAULT_TLS_SKIP_VERIFY || 'false' }}
     vault-role-id: ${{ secrets.VAULT_ROLE_ID }}
     vault-secret-id: ${{ secrets.VAULT_SECRET_ID }}
 
@@ -295,6 +296,10 @@ Otro workflow puede usar el login por su cuenta:
 ```
 
 Por defecto (`fail-on-error: "true"`) el paso falla si no hay token; es lo que usa `platform-secrets-hv`. Con `fail-on-error: "false"` solo avisa y deja el token vacío: `load-secrets-hv` avisa por cada path que no cargó y el job sigue sin esas variables.
+
+:::warning Certificado TLS de Vault
+Si Vault usa un certificado autofirmado o de una CA interna, el login falla con `error TLS / certificado`. Lo correcto es confiar en la CA: agrega `NODE_EXTRA_CA_CERTS` con la ruta del PEM en el `env` del paso o en la imagen del runner. Solo en sandbox puedes desactivar la verificación con la variable de organización o repo `VAULT_TLS_SKIP_VERIFY=true`. Los workflows la pasan como `vault-tls-skip-verify` a `platform-secrets-hv`, y esta como `tls-skip-verify` al login y a la lectura de secretos. El log muestra un aviso cuando está activa. Con la verificación desactivada, cualquiera en la red puede hacerse pasar por Vault y quedarse con el token.
+:::
 
 :::caution Cambio de comportamiento
 Antes, el último `vault.path` declarado valía para todos los secretos. Ahora cada capa lee de su path. Una capa que solo agrega secretos sobre la base no debe declarar `vault.path`.
