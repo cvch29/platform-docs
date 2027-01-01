@@ -30,7 +30,7 @@ curl -sS "${API[@]}" "https://api.github.com/orgs/${ORG}/actions/oidc/customizat
 
 ## 3. Nombre de los repos
 
-El dominio sale del prefijo del nombre: `ms-` o `mic-`, `fun-` o `fn-`, `api-`, `app-`, `lib-`, `db-`. Un repo con pipeline de plataforma y sin uno de esos prefijos falla en `validation`. Renómbralo antes del push (GitHub redirige el nombre viejo, pero actualiza los remotes y las referencias en gitops).
+El dominio sale del prefijo del nombre: `ms-`, `mic-` o `ncd-mic-`, `fun-` o `fn-`, `api-`, `app-`, `lib-`, `db-`. Un repo con pipeline de plataforma y sin uno de esos prefijos falla en `validation`. Renómbralo antes del push (GitHub redirige el nombre viejo, pero actualiza los remotes y las referencias en gitops).
 
 ## 4. Valores en cada repo
 

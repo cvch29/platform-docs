@@ -19,7 +19,6 @@
     { "name": "platform-testing-automation", "title": "platform-testing-automation" },
     { "name": "platform-chaos-engineering", "title": "platform-chaos-engineering", "docs": [{ "file": "docs/mobile-chaos-platform.md", "slug": "mobile-chaos-platform", "label": "Mobile Chaos Platform", "title": "Mobile Chaos Platform" }] },
     { "name": "mobile-chaos-sdk", "title": "mobile-chaos-sdk" },
-    { "name": "platform-ai-engineering", "title": "platform-ai-engineering", "docs": [{ "file": "docs/ARCHITECTURE.md", "slug": "arquitectura", "label": "Arquitectura", "title": "platform-ai-engineering · arquitectura" }] },
-    { "name": "renovate-config", "title": "renovate-config" }
+    { "name": "platform-ai-engineering", "title": "platform-ai-engineering", "docs": [{ "file": "docs/ARCHITECTURE.md", "slug": "arquitectura", "label": "Arquitectura", "title": "platform-ai-engineering · arquitectura" }] }
   ]
 }

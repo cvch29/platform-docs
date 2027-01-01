@@ -60,7 +60,7 @@ Agregarlo a la lista `squads` o `teams` de su vertical y al valor permitido de `
 | `technology` | `ios` | `cp_technology`, válida para el dominio |
 | `name` | `cash-ios` | Sin prefijo: queda `app-cash-ios` |
 
-El self-service fija las custom properties y los topics, da los permisos por rol, genera el CODEOWNERS, aplica rulesets y crea los environments `dev`, `qa`, `release-approval`, `prod` y `prod-approval`.
+El self-service fija las custom properties y los topics, da los permisos por rol, genera el CODEOWNERS, aplica rulesets y crea los environments `dev`, `qa`, `release-approval`, `security-approval`, `prod` y `prod-approval`.
 
 Un repo que ya existe y no tiene dueño se regulariza con `github-repo-adopt` (solo plataforma): mismos inputs salvo `dominio` y `name`, porque el dominio sale del nombre actual. Nunca reasigna un repo que ya es de otra vertical, squad o team.
 

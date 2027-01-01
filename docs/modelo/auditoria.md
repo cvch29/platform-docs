@@ -23,7 +23,7 @@ Revisión completa de diciembre de 2026 sobre los 286 workflows de todos los rep
 
 | Dónde | Corrección |
 |---|---|
-| `platform-release-promote` | Sin `registry`, secrets de Azure ni `id-token`: restos de la promoción de imagen en ACR, que ya no existe porque prod compila |
+| `platform-release-gate` (antes `platform-release-promote`) | Sin `registry`, secrets de Azure ni `id-token`: restos de la promoción de imagen en ACR, que ya no existe porque prod compila |
 | `platform-release-publish` | Sin `registry` ni `artifact-kind` |
 | Orquestadores mobile | dev sin `dynatrace-app-id` ni `crashlytics` (dev no sube símbolos); qa sin `play-rollout` (solo prod publica en Play) |
 | `backend-ms-aks-build` | Usa `runs-on: ${{ inputs.runner }}` como el de OCP |

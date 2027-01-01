@@ -59,7 +59,7 @@ No hay equipos por squad ni jerarquías. Cada vertical tiene tres equipos por ro
 | `<vertical>-qa` | QA | write | Reviewer del environment `release-approval` (sign-off de QA, crea el tag final) |
 | `security-glb` | Seguridad | write | Su aprobación cuenta en los PRs |
 | `operator-glb` | Operación | read | Reviewer de `prod-approval`; puede ejecutar prod y rollback de cualquier repo |
-| `devsecops-glb` | Plataforma | admin | Dueño de `.github/`, `Dockerfile`, `helm/` y `renovate.json` en CODEOWNERS; bypass de merge de PR |
+| `devsecops-glb` | Plataforma | admin | Dueño de `.github/`, `Dockerfile` y `helm/` en CODEOWNERS; bypass de merge de PR |
 
 Ej. `tribu-canales-digitales-dev`. Los nombres de los equipos globales se pueden cambiar con las variables de organización `PLATFORM_ADMIN_TEAM`, `PLATFORM_SECURITY_TEAM` y `PLATFORM_OPERATOR_TEAM`.
 
@@ -76,6 +76,8 @@ Quien está en `<vertical>-dev` actúa sobre **todos** los repos de la vertical,
 | Ejecutar un workflow manualmente (`workflow_dispatch`) | `<vertical>-dev`, `-dev-lt` o `-qa`, `operator-glb` o `devsecops-glb` |
 | Ejecutar prod o rollback | Igual que el anterior; los bots nunca |
 | Sign-off de QA (`release-approval`) | `<vertical>-qa` o `devsecops-glb` |
+| Aceptar hallazgos de SAST o SCA de un release (`security-approval`) | `security-glb` |
+| Aceptar el Quality Gate de Sonar no aprobado de un release (al aprobar `release-approval`) | `<vertical>-qa` |
 | Aprobar prod (`prod-approval`) | `operator-glb` o `devsecops-glb` |
 | Cambiar la vertical, el squad o el team de un repo | Solo el self-service (las custom properties las editan actores de la organización, no los admins del repo) |
 

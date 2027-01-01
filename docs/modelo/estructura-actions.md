@@ -19,7 +19,7 @@ sidebar_class_name: badge-new
 | `iac/` | ¿Cómo se planifica y aplica la infraestructura? | `terraform`, `terraform-validate`, `terraform-policy`, `terraform-cost`, `terraform-cost-comment`, `terragrunt`, `terragrunt-setup`, `terragrunt-validate` |
 | `change-management/` | ¿Qué cambio y qué tickets acompañan al despliegue? | `ivanti-change-open`, `ivanti-change-approval`, `ivanti-change-close`, `jira-sync` |
 | `observability/` | ¿Qué se informa después del despliegue? | `dynatrace-deployment`, `dora-metrics` |
-| `testing-automation/` | ¿Funciona? | `karate-tests`, `newman-tests`, `k6-performance`, `kobiton-appium`, `e2e-mocks`, `contract-publish`, `contract-deploy` |
+| `testing-automation/` | ¿Funciona? | `karate-tests`, `newman-tests`, `k6-performance`, `kobiton-appium`, `e2e-mocks` |
 | `chaos-engineering/` | ¿Resiste fallas? | `litmus-experiment`, `mobile-experiment` |
 | `platform-engineering/` | Herramientas de la propia plataforma | `js-actions-build`, `js-actions-publish`, `port-report` |
 | `self-service/` | Operaciones que piden los equipos en `platform-selfservice` | Repos, equipos, accesos, identidades, AKS, Functions, GitOps, reportes |

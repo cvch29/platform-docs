@@ -38,18 +38,8 @@ distributionUrl=https://<nexus>/repository/maven-group/org/apache/maven/apache-m
 
 Las actions que llaman a Maven (build y tests, metadata del proyecto, versión y publicación de librerías, Checkstyle, SonarQube, CodeQL y Karate) eligen así:
 
-1. Si el repo tiene `mvnw` **y** `.mvn/wrapper/maven-wrapper.properties`: `./mvnw`.
+1. Si el repo tiene `.mvn/wrapper/maven-wrapper.properties`: `bash ./mvnw` (no necesita permiso de ejecución).
 2. Si no: el `mvn` instalado en el runner.
-3. Si tampoco hay `mvn`: el job falla con *No hay Maven*.
 
 `java/setup` guarda en caché la distribución que descarga el wrapper (`~/.m2/wrapper`), con la misma regla que la caché de dependencias: escribe solo el build de dev en `main`, lee en el resto y no la usa en prod ni en tags. La key cambia cuando cambia el properties, así que subir la versión de Maven descarga la nueva una sola vez.
 
-## Avisos del build
-
-| Aviso | Qué pasa | Qué hacer |
-|---|---|---|
-| `mvnw sin .mvn/wrapper/maven-wrapper.properties: no funciona y se usa el mvn del runner` | El repo tiene el script pero no el properties: `mvnw` fallaría | Versionar el properties (ver [Qué versionar](#qué-versionar)) |
-| `El repo no tiene Maven Wrapper: se usa el mvn del runner` | El build usa la versión de Maven del runner | Agregar el wrapper completo |
-| `No hay Maven: agrega el Maven Wrapper al repo …` (error) | Ni wrapper completo ni `mvn` en el runner | Agregar el wrapper completo |
-
-Los avisos no hacen fallar el job: mientras el repo no tenga el wrapper completo, el build sigue con el `mvn` del runner.

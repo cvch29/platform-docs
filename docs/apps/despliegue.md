@@ -124,7 +124,7 @@ Después de `helm-deploy` o de la espera de Argo CD, el job **Deploy** corre `de
 | Service | Sin Service o sin endpoints listos | — |
 | Ingress | — | Ingress sin dirección asignada. El ingress canary de Argo Rollouts se muestra con su peso |
 | Config | — | — (informa si hay ConfigMap) |
-| Secretos | Volumen CSI no montado, Secret `<servicio>-secrets` ausente o con claves vacías | — |
+| Secretos | Volumen CSI no montado, Secret `<servicio>-secrets-<hash>` ausente o con claves vacías | — |
 | Workload identity | El `client-id` del ServiceAccount no coincide con el del `SecretProviderClass` | Pod sin la etiqueta `azure.workload.identity/use` |
 | HPA | — | Sin métricas (metrics-server o `resources.requests`) |
 | PDB | — | 0 interrupciones permitidas: bloquea el drenado de nodos en un upgrade del AKS |

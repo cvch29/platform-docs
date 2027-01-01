@@ -87,6 +87,9 @@ Obligatorios (salvo `prefix`) si el servicio usa `secrets`. Van siempre en el `v
 | `nginx.tlsSecretName` | `wildcard-internal-tls` | Certificado TLS |
 | `networkPolicy.enabled` | `true` | NetworkPolicy del servicio |
 | `networkPolicy.allowedNamespaces` | `istio-ingress`, `app-routing-system`, `monitoring`, `k6`, `litmus` | Quién puede llamar al servicio además de su namespace |
+| `networkPolicy.egress` | `[]` | Salidas permitidas además de DNS, istiod y el propio namespace: `[{cidr, except?, ports?, protocol?}]` o `[{namespace, ports?}]` |
+| `nodeSelector` | `{}` | Etiquetas de nodo donde corren los pods (ej. `agentpool: vmssmbkdev02`). Vacío = cualquier nodo |
+| `envFromConfigMaps` | `[]` | ConfigMaps existentes que se inyectan con `envFrom` antes de `<servicio>-config` (puente temporal) |
 
 ## Otros
 

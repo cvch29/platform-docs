@@ -14,7 +14,7 @@ Pasos para dejar la plataforma operativa en una organización nueva: placeholder
 | Tipo | Nombre | Familias |
 |---|---|---|
 | vars | `SONAR_HOST_URL` (https; `SONAR_ALLOW_HTTP=true` acepta http de forma temporal, con warning en cada análisis), `PLATFORM_APP_CLIENT_ID`, `PLATFORM_CHARTS_REF`, `PLATFORM_TESTING_REF`, `PLATFORM_CHAOS_REF` | todas |
-| vars | `RUNNER_LINUX` (default `ubuntu-24.04`), `PLATFORM_ADMIN_TEAM` (default `devsecops-glb`), `PLATFORM_OPERATOR_TEAM` (default `operator-glb`), `PIPELINE_TRUSTED_BOTS` (default `renovate[bot],dependabot[bot]`) | todas |
+| vars | `RUNNER_LINUX` (default `ubuntu-24.04`), `PLATFORM_ADMIN_TEAM` (default `devsecops-glb`), `PLATFORM_OPERATOR_TEAM` (default `operator-glb`), `PIPELINE_TRUSTED_BOTS` (default `dependabot[bot]`) | todas |
 | vars | `ARTIFACT_PROVIDER` (`nexus` \| `jfrog` \| `azure-artifacts`; vacía = repos públicos), `ARTIFACT_URL` (https; `ARTIFACT_ALLOW_HTTP=true` acepta http de forma temporal en Nexus y JFrog, con warning), `ARTIFACT_REPOSITORY` (repositorio o feed, acepta `{type}`; cada workflow pasa su `technology`) | builds, quality y security de backend, librerías y mobile |
 | vars | `ARTIFACT_PUBLISH` (`github` por defecto \| `nexus`): destino de las librerías maven, gradle y npm. Con `nexus` exige `ARTIFACT_PROVIDER=nexus` y publica en `ARTIFACT_PUBLISH_REPOSITORY` (maven, gradle) o `ARTIFACT_NPM_PUBLISH_REPOSITORY` (npm, ej. `npm-hosted`) | librerías maven · gradle · npm |
 | vars | `DEPLOY_MODE` (`helm` por defecto \| `gitops`): quién despliega los microservicios en AKS. `helm`: el pipeline hace `helm upgrade` (Argo Rollouts sigue manejando el canary) · `gitops`: Argo CD sincroniza. A nivel de organización vale para todos; una variable del repo lo cambia para ese servicio | `backend-ms-aks-deploy` |
@@ -22,6 +22,7 @@ Pasos para dejar la plataforma operativa en una organización nueva: placeholder
 | secrets | `ARTIFACT_USERNAME`, `ARTIFACT_PASSWORD` (Azure Artifacts: PAT con Packaging Read). También pueden venir de `secrets-hv` / `secrets-kv` con esos nombres de variable | ídem |
 | vars | `ACR_LOGIN_SERVER`, `ACR_LOGIN_SERVER_PROD` (vacía = el mismo ACR), `AKS_RESOURCE_GROUP_{DEV,QA,PROD}`, `AKS_CLUSTER_NAME_{DEV,QA,PROD}` (en la org = AKS por defecto; un microservicio que despliega en otro AKS define las suyas en el repo, que tienen prioridad) | backend-ms |
 | vars | `FUNC_RESOURCE_GROUP_{DEV,QA,PROD}`, `APIM_RESOURCE_GROUP`, `APIM_NAME_PREFIX` | backend-fun / APIs |
+| vars | `APPSERVICE_RESOURCE_GROUP_{DEV,QA,PROD}` | backend-ms en App Service |
 | vars | `GCP_WIF_PROVIDER`, `GCP_FIREBASE_SERVICE_ACCOUNT` (roles App Distribution Admin y, si la app incluye Crashlytics, Firebase Crashlytics Admin), `MACOS_RUNNER` | mobile |
 | vars | `DYNATRACE_URL`; iOS: `DYNATRACE_DSSCLIENT_URL` + `DYNATRACE_DSSCLIENT_SHA256` (DTXDssClient en el repositorio interno) | mobile (si la app define `DYNATRACE_APP_ID`) |
 | vars (repo de la app) | `DYNATRACE_APP_ID`, `FIREBASE_APP_ID_ANDROID`, `FIREBASE_APP_ID_IOS`: identificadores propios de cada app; sin `DYNATRACE_APP_ID` no se suben símbolos a Dynatrace | mobile |
@@ -43,7 +44,6 @@ Pasos para dejar la plataforma operativa en una organización nueva: placeholder
 | vars / secrets (platform-selfservice) | `CREDENTIALS_EXPIRY_DATES`, `CREDENTIALS_WARN_DAYS`, `SCORECARD_TOKEN` (opcional) | reportes de vencimientos y Scorecard |
 | vars | `ANDROID_MIN_TARGET_SDK` (default 35) | android / RN (store-compliance) |
 | vars (organización) | `DEPLOY_FREEZE` (JSON; la administra `platform-deploy-freeze`) | todas (prod) |
-| vars | `PACT_BROKER_URL` (organización) + `PACT_ENABLED=true` (repo) + secret `PACT_BROKER_TOKEN` | backend-ms (contratos Pact) |
 | vars | `LICENSE_GATE` (`true` = una licencia prohibida falla el PR; sin definir = solo avisa) | todas |
 | secrets | `PLAY_SERVICE_ACCOUNT_JSON` debe ser secret de repo u organización | android / RN |
 | vars (platform-selfservice) | `SELFSERVICE_AZURE_IDENTITIES` (JSON `{"dev","qa","prod","ci"}` con IDs de user-assigned identities), `FUNC_SERVICE_PLAN_{DEV,QA,PROD}`, `SECURITY_ALERTS_SLA` | autoservicio de Azure y reportes |
@@ -77,10 +77,10 @@ Se usa a pedido, **solo** en dos saltos: caller del servicio → orquestador y o
 - Los secretos de producción son de **environment** `prod` (no de repo/org) y solo los lee un job con `environment: prod` y aprobación.
 - `shared-validation` comprueba los secretos que requiere el dominio del repo, en un step común y uno por dominio ([Configuración por dominio](/repos/platform-workflows#configuración-por-dominio)); por ahora avisa con un warning sin bloquear, y nunca imprime valores.
 - Los orquestadores están fijados a tag inmutable (`@main`) y protegidos por CODEOWNERS de DevSecOps; zizmor exige `ref-pin` en `cvch29/*` y `hash-pin` en terceros.
-- Cada línea `secrets: inherit` lleva `# zizmor: ignore[secrets-inherit]`: la excepción queda explícita y auditable, y la regla sigue bloqueando cualquier otro uso que aparezca en un PR.
+- Los callers usan `secrets: inherit` sin comentarios: la regla `secrets-inherit` de zizmor está deshabilitada en `workflow-lint` (y en `platform-infrastructure/.github/zizmor.yml`) porque la configuración central vive en `shared-validation`.
 
 Si el checklist se aplica estrictamente, basta cambiar los callers a secretos explícitos: los orquestadores ya declaran todo lo que usan por salto.
 
 ## Qué no se pudo ejecutar aquí
 
-Validado: actionlint, yamllint, zizmor, chequeo cruzado de refs/inputs, esquema de values, Spectral sobre los OpenAPI, tests y runtime de Node, Go y Python, typecheck/lint/tests de React Native, typecheck de la suite E2E. No ejecutado (sin red a Maven Central/Google/Apple/Helm): build de Java, Android, iOS y `helm template`. A validar en el primer run real: APIs de Kobiton, fastlane/Spaceship, Firebase WIF, digests de imágenes base (Renovate `pinDigests`) y la integración de Fortify si reemplaza a ZAP.
+Validado: actionlint, yamllint, zizmor, chequeo cruzado de refs/inputs, esquema de values, Spectral sobre los OpenAPI, tests y runtime de Node, Go y Python, typecheck/lint/tests de React Native, typecheck de la suite E2E. No ejecutado (sin red a Maven Central/Google/Apple/Helm): build de Java, Android, iOS y `helm template`. A validar en el primer run real: APIs de Kobiton, fastlane/Spaceship, Firebase WIF, digests de imágenes base y la integración de Fortify si reemplaza a ZAP.

@@ -49,7 +49,7 @@ jobs:
       id-token: write
       attestations: write
     uses: cvch29/platform-workflows/.github/workflows/workflow-mobile-android-dev.yml@main
-    secrets: inherit # zizmor: ignore[secrets-inherit] config central en shared-validation (decisión de plataforma)
+    secrets: inherit
 ```
 
 ## Builds de ramas feature (mobile)
@@ -82,7 +82,7 @@ GitHub ejecuta la versión de `workflow-feat.yml` de la rama elegida. Una rama c
 
 ## Build de microservicios
 
-`backend-ms-aks-build` y `backend-ms-ocp-build` tienen un solo job `build` con los mismos steps. La diferencia: el de AKS también valida los values GitOps de `platform-gitops-aks` y corre en `sonar-01`; el de OCP corre en el runner del input `runner`.
+`backend-ms-aks-build` y `backend-ms-ocp-build` tienen un solo job `build` con los mismos steps. App Service reutiliza `backend-ms-aks-build` con `helm-checks: false`: se omiten los checkouts de charts y GitOps y *Helm checks*. La diferencia: el de AKS también valida los values GitOps de `platform-gitops-aks` y corre en `sonar-01`; el de OCP corre en el runner del input `runner`.
 
 | Step | Cuándo corre | Qué hace |
 |---|---|---|
@@ -126,45 +126,50 @@ Generada desde los orquestadores. *Inputs* es el total de inputs que acepta (los
 |---|---|---|---|
 | `backend-api-dev` | contents: read, actions: read, pull-requests: read, id-token: write | — | 4 |
 | `backend-api-pr` | contents: read, actions: read, pull-requests: write | — | 6 |
-| `backend-api-prod` | contents: read, actions: read, pull-requests: read, id-token: write | — | 7 |
+| `backend-api-prod` | contents: read, actions: read, pull-requests: read, id-token: write | — | 6 |
 | `backend-api-qa` | contents: read, actions: read, pull-requests: read, id-token: write | — | 4 |
 | `backend-api-rollback` | contents: read, actions: read, pull-requests: read, id-token: write | environment, target-version, reason | 7 |
-| `backend-fun-dev` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 7 |
+| `backend-fun-dev` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 6 |
 | `backend-fun-pr` | contents: read, actions: read, pull-requests: write, security-events: write | — | 6 |
-| `backend-fun-prod` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: read | — | 7 |
-| `backend-fun-qa` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | k6-script | 10 |
+| `backend-fun-prod` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: read | — | 6 |
+| `backend-fun-qa` | contents: read, actions: read, pull-requests: write, security-events: write, id-token: write, attestations: write | k6-script | 9 |
 | `backend-fun-rollback` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: read | environment, reason | 5 |
-| `backend-ms-aks-dev` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | namespace | 9 |
+| `backend-ms-aks-dev` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | namespace | 12 |
 | `backend-ms-aks-pr` | contents: read, actions: read, pull-requests: write, security-events: write | — | 6 |
-| `backend-ms-aks-prod` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | namespace | 12 |
-| `backend-ms-aks-qa` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | namespace, k6-script, qa-base-url | 15 |
+| `backend-ms-aks-prod` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | namespace | 10 |
+| `backend-ms-aks-qa` | contents: read, actions: read, pull-requests: write, security-events: write, id-token: write | namespace, k6-script, qa-base-url | 14 |
 | `backend-ms-aks-rollback` | contents: read, actions: read, pull-requests: read, id-token: write | environment, reason, namespace | 7 |
-| `backend-ms-ocp-dev` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | namespace | 9 |
+| `backend-ms-appservice-dev` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | — | 4 |
+| `backend-ms-appservice-pr` | contents: read, actions: read, pull-requests: write, security-events: write | — | 6 |
+| `backend-ms-appservice-prod` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | — | 6 |
+| `backend-ms-appservice-qa` | contents: read, actions: read, pull-requests: write, security-events: write, id-token: write | — | 4 |
+| `backend-ms-appservice-rollback` | contents: read, actions: read, pull-requests: read, id-token: write | environment, reason | 5 |
+| `backend-ms-ocp-dev` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | namespace | 8 |
 | `backend-ms-ocp-pr` | contents: read, actions: read, pull-requests: write, security-events: write | — | 6 |
-| `backend-ms-ocp-prod` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | namespace | 10 |
-| `backend-ms-ocp-qa` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | namespace, qa-base-url | 10 |
-| `backend-ms-ocp-rollback` | contents: read, actions: read, pull-requests: read | environment, target-version, reason, namespace | 7 |
-| `library-dev` | contents: read, actions: read, pull-requests: read, packages: write, id-token: write, attestations: write | — | 7 |
+| `backend-ms-ocp-prod` | contents: read, actions: read, pull-requests: read, security-events: write, id-token: write | namespace | 8 |
+| `backend-ms-ocp-qa` | contents: read, actions: read, pull-requests: write, security-events: write, id-token: write | namespace, qa-base-url | 9 |
+| `backend-ms-ocp-rollback` | contents: read, actions: read, pull-requests: read, id-token: write | environment, target-version, reason, namespace | 7 |
+| `library-dev` | contents: read, actions: read, pull-requests: read | — | 6 |
 | `library-pr` | contents: read, actions: read, pull-requests: write, security-events: write | — | 11 |
 | `library-prod` | contents: read, actions: read, pull-requests: read, packages: write, id-token: write, attestations: write | — | 8 |
-| `library-qa` | contents: read, actions: read, pull-requests: read, packages: write, id-token: write, attestations: write | — | 6 |
-| `mobile-android-dev` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 6 |
-| `mobile-android-feat` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | `environment` | 7 |
+| `library-qa` | contents: read, actions: read, pull-requests: write, packages: write, security-events: write, id-token: write, attestations: write | — | 6 |
+| `mobile-android-dev` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 5 |
+| `mobile-android-feat` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | environment | 6 |
 | `mobile-android-pr` | contents: write, actions: read, pull-requests: write, security-events: write | — | 5 |
-| `mobile-android-prod` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 12 |
-| `mobile-android-qa` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | kobiton-suite | 12 |
+| `mobile-android-prod` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 10 |
+| `mobile-android-qa` | contents: write, actions: read, pull-requests: write, security-events: write, id-token: write, attestations: write | kobiton-suite | 11 |
 | `mobile-android-rollback` | contents: read, actions: read, pull-requests: read, id-token: write | version, reason | 4 |
-| `mobile-ios-dev` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 7 |
-| `mobile-ios-feat` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | `environment` | 7 |
+| `mobile-ios-dev` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 6 |
+| `mobile-ios-feat` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | environment | 6 |
 | `mobile-ios-pr` | contents: read, actions: read, pull-requests: write, security-events: write | — | 7 |
-| `mobile-ios-prod` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 12 |
-| `mobile-ios-qa` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | kobiton-suite | 13 |
+| `mobile-ios-prod` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 10 |
+| `mobile-ios-qa` | contents: read, actions: read, pull-requests: write, security-events: write, id-token: write, attestations: write | kobiton-suite | 12 |
 | `mobile-ios-rollback` | contents: read, actions: read, pull-requests: read, id-token: write | version, reason | 4 |
-| `mobile-react-native-dev` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 10 |
-| `mobile-react-native-feat` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | `environment` | 10 |
+| `mobile-react-native-dev` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 9 |
+| `mobile-react-native-feat` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | environment | 9 |
 | `mobile-react-native-pr` | contents: read, actions: read, pull-requests: write, security-events: write | — | 5 |
-| `mobile-react-native-prod` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 16 |
-| `mobile-react-native-qa` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | kobiton-suite | 15 |
+| `mobile-react-native-prod` | contents: read, actions: read, pull-requests: read, id-token: write, attestations: write | — | 14 |
+| `mobile-react-native-qa` | contents: read, actions: read, pull-requests: write, security-events: write, id-token: write, attestations: write | kobiton-suite | 14 |
 | `mobile-react-native-rollback` | contents: read, actions: read, pull-requests: read, id-token: write | platform, version, reason | 6 |
 
 ## Errores comunes
@@ -176,7 +181,7 @@ Generada desde los orquestadores. *Inputs* es el total de inputs que acepta (los
 | `require-owner debe ser true\|false` o `Unexpected input(s) 'tribu'` | Se pusheó `platform-actions` sin `platform-workflows` | Pushear `platform-workflows` |
 | `the claim 'repo_property_…' cannot be null or empty` | La plantilla del subject pide una propiedad que el repo no tiene | Fijar la propiedad o cambiar la plantilla (`github-identity` → `subject`) |
 | `El repo es dominio X (prefijo del nombre) y está llamando a un workflow de Y` | El repo llama al orquestador de otro dominio | Corregir el caller o el nombre del repo |
-| `El nombre del repo no tiene un prefijo de dominio conocido` | El repo no empieza con `ms-`, `mic-`, `fun-`, `fn-`, `api-`, `app-` o `lib-` | Renombrar el repo |
+| `El nombre del repo no tiene un prefijo de dominio conocido` | El repo no empieza con `ms-`, `mic-`, `ncd-mic-`, `fun-`, `fn-`, `api-`, `app-` o `lib-` | Renombrar el repo |
 | `AADSTS700213` | El subject del token no coincide con ninguna federated credential | Aplicar infra antes que el subject, o revisar las custom properties |
 
 Relacionado: [Custom properties](./custom-properties), [Variables y secretos de los pipelines](./config-pipelines), [Auditoría de workflows y actions](./auditoria).

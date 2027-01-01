@@ -181,13 +181,13 @@ kubectl -n <namespace> get secretproviderclass,secret
 kubectl -n <namespace> describe pod <pod> | grep -A5 -i "mount"
 ```
 
-El `Secret` `<servicio>-secrets` lo crea el driver recién cuando un pod monta el volumen: sin un pod corriendo no aparece.
+El `Secret` `<servicio>-secrets-<hash>` lo crea el driver recién cuando un pod monta el volumen: sin un pod corriendo no aparece.
 
 **Servicio sin secretos.** Desactívalos en `helm/values-<env>.yml` del servicio, nunca con `secrets: []` en GitOps ni en `_platform.yml`: una lista en GitOps reemplaza la del servicio y borra sus secretos sin que se note en el repo de la app.
 
 ### Validar los secretos
 
-Después del primer deploy (sección 6), valida el montaje sin imprimir valores: pod `1/1`, `SecretProviderClassPodStatus` con `mounted: true`, Secret `ms-products-tbd-secrets` con la clave `PRODUCTS_TEST_SECRET` y su largo igual al del Key Vault. Los comandos y la tabla de errores están en [Validar los secretos](../apps/config-y-secretos.md#validar-los-secretos).
+Después del primer deploy (sección 6), valida el montaje sin imprimir valores: pod `1/1`, `SecretProviderClassPodStatus` con `mounted: true`, Secret `ms-products-tbd-secrets-<hash>` con la clave `PRODUCTS_TEST_SECRET` y su largo igual al del Key Vault. Los comandos y la tabla de errores están en [Validar los secretos](../apps/config-y-secretos.md#validar-los-secretos).
 
 ## 4. Variables de GitHub
 

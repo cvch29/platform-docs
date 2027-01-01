@@ -27,7 +27,7 @@ Todas se definen con `values_editable_by: org_actors`: solo el self-service las 
 
 | Prefijo | Dominio | `cp_technology` válidas | Orquestadores | Identidad de Azure |
 |---|---|---|---|---|
-| `ms-` · `mic-` | `backend-ms` | `java` · `nodejs` · `golang` | `workflow-backend-ms-aks-*` · `workflow-backend-ms-ocp-*` | Una por technology (Key Vault `ms`) |
+| `ms-` · `mic-` · `ncd-mic-` | `backend-ms` | `java` · `nodejs` · `golang` | `workflow-backend-ms-aks-*` · `workflow-backend-ms-ocp-*` | Una por technology (Key Vault `ms`) |
 | `fun-` · `fn-` | `backend-fun` | `python` | `workflow-backend-fun-*` | Una (Key Vault `fun`) |
 | `api-` | `backend-api` | `openapi` | `workflow-backend-api-*` | Una (Key Vault `api`) |
 | `app-` | `mobile` | `android` · `ios` · `react-native` | `workflow-mobile-<stack>-*` | Una por technology (Key Vault `android`, `ios`, `rn`) |

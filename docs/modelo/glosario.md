@@ -10,7 +10,7 @@ sidebar_position: 8
 | **Squad / Team** | Dueño de segundo nivel, excluyentes: squad de una tribu (`cp_squad`) o team de un CoE o transversal (`cp_team`) |
 | **Tipo de vertical** | `tribu` o `coe`, según el prefijo del nombre de la vertical |
 | **Código de vertical** | Nombre corto de 2 a 5 letras que va en el nombre del Key Vault (`cdig`, `ctra`, `coecl`), en `catalog/verticales.json` |
-| **Dominio** | Tipo de componente, derivado del prefijo del repo: `ms-`/`mic-` → `backend-ms`, `fun-`/`fn-` → `backend-fun`, `api-` → `backend-api`, `app-` → `mobile`, `lib-` → `library`, `db-` → `database`. Coincide con las carpetas `domains/` de `platform-actions` |
+| **Dominio** | Tipo de componente, derivado del prefijo del repo: `ms-`/`mic-`/`ncd-mic-` → `backend-ms`, `fun-`/`fn-` → `backend-fun`, `api-` → `backend-api`, `app-` → `mobile`, `lib-` → `library`, `db-` → `database`. Coincide con las carpetas `domains/` de `platform-actions` |
 | **Technology** | Tecnología del componente dentro de su dominio (`java`, `android`, `openapi`…). Custom property `cp_technology`; los pipelines la llaman stack |
 | **Branching** | Estrategia de ramas: Trunk-Based Development (`main` + `release/X.Y.Z`). GitFlow ya no se soporta |
 | **Orquestador** | Workflow reutilizable `workflow-<dominio>-<tipo>` de `platform-workflows` al que llama cada app |
@@ -19,6 +19,9 @@ sidebar_position: 8
 | **Equipos por rol** | `<vertical>-dev`, `<vertical>-dev-lt`, `<vertical>-qa`; sin equipos por squad |
 | **Equipos globales** | `devsecops-glb` (plataforma), `security-glb` (seguridad), `operator-glb` (operación) |
 | **release-approval** | Environment del sign-off de QA; crea el tag final `vX.Y.Z` |
+| **security-approval** | Environment del release gate: `security-glb` acepta los hallazgos de SAST o SCA antes del sign-off de QA |
+| **Security gates** | Job del release que corre en paralelo a las pruebas de qa: resume SAST, SCA y Sonar, y pide la aprobación de `security-glb` solo si SAST o SCA dejaron hallazgos |
+| **Release gate** | Último job del release: sign-off de QA (acepta también el Quality Gate de Sonar) después de los gates de qa y de Security gates; crea el tag final |
 | **prod-approval** | Environment de la aprobación de prod y rollback |
 | **rc** | Release candidate `vX.Y.Z-rc.N`, lo que se prueba en qa |
 | **Identidad de GitHub** | Managed identity `id-gh-<vertical>-<squad o team>-<technology>-<env>` con la que los pipelines entran a Azure |

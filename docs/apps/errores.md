@@ -79,6 +79,7 @@ Helm los muestra como `values don't meet the specifications of the schema(s)`, s
 | Pod `Running` pero `0/1 Ready` | Falla `health.readiness` | Probar la ruta y que no requiera autenticación |
 | `ContainerCreating` con error del CSI | Secreto inexistente en Key Vault o identidad sin permiso | Nombre final con prefijo y permisos de la identidad |
 | Rollout `Degraded` tras abortar | El análisis falló (5xx o latencia) | Pestaña Rollout en Argo CD y métricas de la versión nueva |
-| Timeouts al llamar a otro namespace o a una base de datos | La NetworkPolicy restringe la salida | Pedir a DevSecOps la excepción de salida |
+| Timeouts al llamar a otro namespace o a una base de datos | La NetworkPolicy restringe la salida | Pedir a DevSecOps la regla en `platform.networkPolicy.egress` (CIDR y puertos o namespace) |
+| `admission webhook "validate.nginx.ingress.kubernetes.io" denied the request: host "…" and path "…" is already defined in ingress <ns>/<otro>` | Otro Ingress (ej. la app que se está migrando) ya publica el mismo host y path en ese NGINX. Helm revierte el release | Desplegar sin `platform.nginx.ingressClassName` de ese NGINX hasta el corte; en el corte, quitar el Ingress antiguo y desplegar el nuevo en seguida |
 | `404` desde el gateway | Ruta no declarada en `ingress.paths` o host distinto | `paths` y `host` |
 | El build falla al restaurar dependencias, o usa versiones que ya no están en el lockfile | Caché de GitHub Actions corrupta o desactualizada | Self-service [`github-actions-cache-clean`](../repos/platform-selfservice/index.md#limpiar-la-caché-de-github-actions), primero con `dry-run`, filtrando por `key-prefix` y `ref` |

@@ -203,7 +203,7 @@ Resultado para `ms-products-tbd` en `calidad` (base + este archivo + `apps/ms-pr
 
 | Key Vault | Secretos | Por qué |
 |---|---|---|
-| `kv-ncd-backend-qa` | `GOPRIVATE_TOKEN`, `PACT_BROKER_TOKEN` | Base `backend-ms.yml` |
+| `kv-ncd-backend-qa` | `GOPRIVATE_TOKEN` | Base `backend-ms.yml` |
 | `kv-ctra-java-qa` | `SONAR_TOKEN`, `MAVEN_SETTINGS`, `TEST_DB_PASSWORD`, `KAFKA_TRUSTSTORE`… | Capa vertical + technology; la app lo hereda |
 | `kv-ctra-firma-qa` | `SIGNING_CERT` | `keyvault` del secreto |
 | `kv-ncd-shared-qa` | `MTLS_CA_BUNDLE` | `keyvault` del secreto en la app |

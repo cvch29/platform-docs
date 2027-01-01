@@ -37,11 +37,11 @@ flowchart LR
 |---|---|---|
 | Patch (`1.32.1` → `1.32.2`) | Bajo | Puede ir directo a todos los clústeres, uno por uno |
 | Minor (`2.43` → `2.44`) | Medio | Dev primero, observar al menos un día |
-| Major (`94` → `96`) | Alto | Plan propio: dev, pruebas de humo de la herramienta y de las apps, aprobación en el Dependency Dashboard de Renovate |
+| Major (`94` → `96`) | Alto | Plan propio: dev, pruebas de humo de la herramienta y de las apps, aprobación de plataforma en el PR |
 
 ## 2. PR en `platform-charts`
 
-Renovate suele abrir el PR solo (`platform tools <dependencia>`). Si lo haces a mano:
+El PR se hace a mano:
 
 1. En `tools/<tool>/Chart.yaml`, cambia `dependencies[].version`.
 2. Si el chart trae los paquetes en `tools/<tool>/charts/*.tgz` (por ejemplo `istiod`), reemplaza el `.tgz` y el `Chart.lock` con `helm dependency update tools/<tool>`.

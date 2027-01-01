@@ -14,7 +14,7 @@ Esta página es para la app en ejecución (Helm). Las variables y secretos que u
 | | `config` | `secrets` |
 |---|---|---|
 | Dónde vive el valor | En el repo del servicio (`helm/values-<env>.yml`) | En el Azure Key Vault (`keyVaultSecret`) o en HashiCorp Vault (`vault`) del ambiente |
-| Objeto que crea | ConfigMap `<service.name>-config` | SecretProviderClass + Secret `<service.name>-secrets` (Key Vault) o `<service.name>-secrets-hv` (HashiCorp Vault) |
+| Objeto que crea | ConfigMap `<service.name>-config` | SecretProviderClass + Secret `<service.name>-secrets-<hash>` (Key Vault) o `<service.name>-secrets-hv-<hash>` (HashiCorp Vault) |
 | Cómo llega al contenedor | `envFrom` (todas las claves) | `env` con `secretKeyRef`, una por secreto |
 | Reinicia los pods al cambiar | Sí (checksum) | Sí, si cambia la lista. Un cambio de valor en el vault no |
 
@@ -30,12 +30,25 @@ config:
 
 Reglas:
 
-- Nombres en mayúsculas con guion bajo: `^[A-Z][A-Z0-9_]{0,99}$`.
+- Nombres en mayúsculas con guion bajo o camelCase: `^[A-Za-z_][A-Za-z0-9_]{0,99}$` (camelCase desde el chart 1.13.3, para apps que leen variables como `UrlRestClient`).
 - Valores texto, número o booleano. Todos llegan como texto (`3000` → `"3000"`, `true` → `"true"`).
-- **Prohibido** cualquier nombre que contenga `PASSWORD`, `PASSWD`, `SECRET`, `TOKEN`, `CREDENTIAL`, `PRIVATE_KEY`, `API_KEY` o `CONNECTION_STRING`: el schema lo rechaza. Esos van en `secrets`.
+- **Prohibido** cualquier nombre que contenga `PASSWORD`, `PASSWD`, `SECRET`, `TOKEN`, `CREDENTIAL`, `PRIVATE_KEY`, `API_KEY` o `CONNECTION_STRING`, en mayúsculas o minúsculas (`dbPassword` también): el chart lo rechaza. Esos van en `secrets`.
 - Un nombre no puede estar a la vez en `config` y en `secrets`.
 
 Cada `values-<env>.yml` declara su `config` completo: no hay un `values.yaml` común del que herede claves.
+
+El chart crea un ConfigMap propio por servicio (`<servicio>-config`). Si un servicio migrado todavía depende de un ConfigMap compartido que ya existe en el namespace, DevSecOps puede inyectarlo mientras se migra, en el GitOps del servicio:
+
+```yaml
+# platform-gitops-aks/envs/dev/<servicio>/values.yml
+platform:
+  envFromConfigMaps:
+    - configmap-application-mobilebanking
+```
+
+- Se inyectan en orden y antes de `<servicio>-config`: si una variable está en los dos, gana la del `config` del servicio.
+- El ConfigMap debe existir: si falta, el pod queda en `CreateContainerConfigError`.
+- Es temporal. Copia al `config` del servicio solo las variables que usa y quita `envFromConfigMaps`, así un cambio en el ConfigMap compartido no afecta a otros servicios.
 
 ## secrets
 
@@ -71,7 +84,9 @@ flowchart LR
 
 1. El ServiceAccount del servicio lleva la anotación `azure.workload.identity/client-id` con `platform.keyVault.clientId`, y el pod la etiqueta `azure.workload.identity/use: "true"`.
 2. El CSI driver lee los secretos de `platform.keyVault.name` con esa identidad y los monta en `/mnt/secrets-store`.
-3. Los copia a un Secret de Kubernetes `<service.name>-secrets`, del que salen las variables de entorno.
+3. Los copia a un Secret de Kubernetes `<service.name>-secrets-<hash>`, del que salen las variables de entorno.
+
+`<hash>` cambia cuando cambia la lista de `secrets` (o el Key Vault, el tenant o el prefijo). Así, al agregar un secreto, el driver crea un Secret nuevo con todas las claves y el pod arranca sin borrar nada a mano; el Secret anterior se elimina cuando ya no lo monta ningún pod. Un cambio de valor en el Key Vault no cambia el nombre: llega con la rotación del add-on (`az aks addon update … --enable-secret-rotation`) y, para variables de entorno, con un reinicio del pod.
 
 Requisitos que pone DevSecOps en el `values.yml` del servicio en GitOps (`envs/<env>/<servicio>/values.yml`): `platform.keyVault.name`, `tenantId` y `clientId`. Sin ellos (si el driver es `kv`) el chart falla con *secrets con driver kv requieren platform.keyVault.name, tenantId y clientId*.
 
@@ -118,12 +133,15 @@ Por un día, `platform.keyVault` estuvo en `envs/<env>/_platform.yml`, común a 
 
 ### Validar los secretos
 
-Después del deploy, revisa la cadena completa sin imprimir nunca un valor: el pod arranca, el CSI driver monta el `SecretProviderClass`, se crea el Secret `<servicio>-secrets` y cada clave tiene contenido. Los comandos usan `ms-products-tbd` en `products`; cambia `NS` y `SVC`.
+Después del deploy, revisa la cadena completa sin imprimir nunca un valor: el pod arranca, el CSI driver monta el `SecretProviderClass`, se crea el Secret `<servicio>-secrets-<hash>` y cada clave tiene contenido. Los comandos usan `ms-products-tbd` en `products`; cambia `NS` y `SVC`.
 
 ```bash
 NS=products
 SVC=ms-products-tbd
+SECRET=$(kubectl -n "$NS" get secretproviderclass "$SVC" -o jsonpath='{.spec.secretObjects[0].secretName}')
 ```
+
+Con HashiCorp Vault, la SecretProviderClass es `"$SVC-hv"`.
 
 1. **Pod y eventos.** El pod debe estar `Running` y `1/1`. Si queda en `ContainerCreating`, el error del montaje está en los eventos (`FailedMount`).
 
@@ -139,14 +157,14 @@ SVC=ms-products-tbd
      -o 'custom-columns=POD:.status.podName,SPC:.status.secretProviderClassName,MOUNTED:.status.mounted,OBJETOS:.status.objects[*].id'
    ```
 
-3. **Secret sincronizado.** El Secret `<servicio>-secrets` solo existe mientras haya un pod con el volumen montado. Revisa que estén todas las claves de `secrets` y que ninguna esté vacía. Solo se imprime el largo de cada valor.
+3. **Secret sincronizado.** El Secret `$SECRET` solo existe mientras haya un pod con el volumen montado. Revisa que estén todas las claves de `secrets` y que ninguna esté vacía. Solo se imprime el largo de cada valor.
 
    ```bash
-   kubectl -n "$NS" get secret "$SVC-secrets" -o json \
+   kubectl -n "$NS" get secret "$SECRET" -o json \
      | node -e 'const s=JSON.parse(require("fs").readFileSync(0)).data||{};for(const[k,v]of Object.entries(s))console.log(k, Buffer.from(v,"base64").length)'
    ```
 
-   Sin node, una clave a la vez: `kubectl -n "$NS" get secret "$SVC-secrets" -o jsonpath='{.data.PRODUCTS_TEST_SECRET}' | base64 -d | wc -c`.
+   Sin node, una clave a la vez: `kubectl -n "$NS" get secret "$SECRET" -o jsonpath='{.data.PRODUCTS_TEST_SECRET}' | base64 -d | wc -c`.
 
 4. **Archivos en el pod.** El volumen se monta en `/mnt/secrets-store`, con un archivo por variable (el nombre es `env`, no `keyVaultSecret`). Si la imagen no tiene shell (distroless), usa un contenedor efímero que comparte el proceso del pod y lee el volumen a través de `/proc/1/root`:
 
@@ -262,7 +280,7 @@ flowchart LR
 
 1. El provider de Vault del clúster se autentica en Vault con el token del ServiceAccount `<service.name>`, usando el auth method Kubernetes (`platform.vault.kubernetesMountPath`) y el rol `platform.vault.roleName`.
 2. Lee cada secreto y lo monta en `/mnt/secrets-store-hv/<ENV>`.
-3. Lo copia al Secret `<service.name>-secrets-hv`, del que salen las variables de entorno.
+3. Lo copia al Secret `<service.name>-secrets-hv-<hash>`, del que salen las variables de entorno. El `<hash>` cambia con la lista de secretos `hv` o con `platform.vault.{address,kvMount,namespace}`, así que un secreto nuevo no obliga a borrar el Secret anterior.
 
 Requisitos que pone DevSecOps:
 
@@ -270,6 +288,7 @@ Requisitos que pone DevSecOps:
 - `platform.secretsProvider: hv` en el GitOps del ambiente (o `provider: hv` en cada secreto).
 - En el GitOps del ambiente, `platform.vault.address`, `roleName`, `kubernetesMountPath` y `kvMount`. Sin `address` o `roleName` el chart falla con *secrets con driver hv requieren platform.vault.address y roleName*.
 - En Vault, el rol debe permitir el ServiceAccount `<service.name>` en el namespace del servicio y tener una policy de lectura sobre las rutas que el servicio usa.
+- Si el rol solo permite un ServiceAccount compartido que ya existe en el namespace (ej. `sa-vault-mbk-desa` en `mbk-dev`), DevSecOps pone `platform.vault.serviceAccount: <nombre>` en el GitOps del servicio: el pod usa ese ServiceAccount y el chart no crea el suyo. No se combina con secretos `kv`.
 
 Si el rol no tiene permiso o el secreto no existe, el pod queda en `ContainerCreating` con un error de montaje y el rollout no avanza; la versión estable sigue atendiendo.
 
@@ -324,7 +343,7 @@ az role assignment create --role "Key Vault Secrets User" \
 
 El `clientId` de `id-ms-orders-dev` es el que va en `platform.keyVault.clientId`.
 
-**Qué genera el chart:** ServiceAccount `ms-orders` con la anotación `azure.workload.identity/client-id`, `SecretProviderClass` `ms-orders`, Secret `ms-orders-secrets` y las variables `DB_PASSWORD` y `API_KEY` en el pod. Los archivos quedan en `/mnt/secrets-store/DB_PASSWORD` y `/mnt/secrets-store/API_KEY`.
+**Qué genera el chart:** ServiceAccount `ms-orders` con la anotación `azure.workload.identity/client-id`, `SecretProviderClass` `ms-orders`, Secret `ms-orders-secrets-<hash>` y las variables `DB_PASSWORD` y `API_KEY` en el pod. Los archivos quedan en `/mnt/secrets-store/DB_PASSWORD` y `/mnt/secrets-store/API_KEY`.
 
 ### Con HashiCorp Vault (`hv`)
 
@@ -376,7 +395,7 @@ vault write auth/kubernetes/role/ms-orders \
   policies=ms-orders-read ttl=1h
 ```
 
-**Qué genera el chart:** `SecretProviderClass` `ms-orders-hv`, Secret `ms-orders-secrets-hv` y las mismas variables en el pod. Los archivos quedan en `/mnt/secrets-store-hv/<ENV>`.
+**Qué genera el chart:** `SecretProviderClass` `ms-orders-hv`, Secret `ms-orders-secrets-hv-<hash>` y las mismas variables en el pod. Los archivos quedan en `/mnt/secrets-store-hv/<ENV>`.
 
 ### Los dos a la vez (migración)
 

@@ -21,7 +21,7 @@ Diagramas editables en [Diagramas](./diagramas.md).
 | `app-android` | mobile · Kotlin nativo (AGP 9) | TBD | Firebase App Distribution → Google Play |
 | `app-ios` | mobile · Swift nativo (XcodeGen) | TBD | Firebase App Distribution → TestFlight → App Store |
 | `app-react-native` | mobile · React Native (Expo SDK 54, prebuild) | TBD | Android + iOS (mismos canales) |
-| `platform-workflows` | Orquestadores `workflow-{backend-ms-aks,backend-ms-ocp,backend-fun,mobile-android,mobile-ios,mobile-react-native,library}-*` + workflows por dominio + `shared-validation` + modelo Port | — | — |
+| `platform-workflows` | Orquestadores `workflow-{backend-ms-aks,backend-ms-ocp,backend-ms-appservice,backend-fun,mobile-android,mobile-ios,mobile-react-native,library}-*` + workflows por dominio + `shared-validation` + modelo Port | — | — |
 | `platform-actions` | 88 composite actions por dominio (incluye `self-service/` y `domains/backend-ms|backend-fun|backend-api|mobile|library`) | — | — |
 | `platform-selfservice` | Autoservicio por vertical y squad o team: equipos, miembros, repos (golden path + gobierno), acceso, archivado, reinicio y diagnóstico en AKS, reinicio de Functions, reporte de propiedad; acciones de Port. Solo callers: la lógica está en `platform-workflows/workflows-self-service-*.yml` | — | — |
 | `platform-charts` | Chart `microservice-base` y umbrella charts de herramientas: Argo CD, Rollouts, Istio, Kyverno, Nexus, SonarQube, k6-operator, Litmus | — | — |
